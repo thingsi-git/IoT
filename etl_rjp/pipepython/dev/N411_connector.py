@@ -35,7 +35,7 @@ class Connector:
     def close(self):
         if hasattr(self, 'conn') and self.conn:
             self.conn.close()
-            print("\n[INFO] Database connection closed...")
+            print("[INFO] Database connection closed...")
         if self.engine:
             self.engine.dispose()
             print("[INFO] SQLAlchemy engine disposed...")

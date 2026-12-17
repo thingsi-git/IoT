@@ -22,8 +22,11 @@ def run_etl():
     # exit(0)
 
     try:
+        dest_table = "rjp_bz_batchqtytable1"
+        src_table = "batchqtytable1"
+
         print("\n[INFO] Starting Batch Flag Setter...")
-        flag_updater = BatchFlagSetter(conn.engine)
+        flag_updater = BatchFlagSetter(conn.engine, src_table)
         flag_updater.update_flags()
         print("[INFO] Flag update module completed...")
 
@@ -32,8 +35,6 @@ def run_etl():
 
         print("\n[INFO] Starting Batch Transformer...")
         transformer = Transformer(conn.engine)
-        dest_table = "rjp_bz_batchqtytable1_backup"
-        src_table = "batchqtytable1_backup"
 
         # Get destination columns
         print("  [INFO] Get column names...")
@@ -72,7 +73,7 @@ def run_etl():
             print(f"  [INFO] Transformed {len(batch_df)} records into {eligible_batches} batches.")
 
             # Load transformed data and update source flag to 2
-            transformer.load_to_db(transformed_df, dest_table)
+            transformer.load_to_db(transformed_df, src_table, dest_table)
             print(f"  [INFO] Loaded {len(transformed_df)} batches into the {dest_table}.")
 
         # print(f"[INFO {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] ETL cycle completed.")

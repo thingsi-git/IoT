@@ -8,16 +8,14 @@ from sqlalchemy import create_engine, text
 
 class BatchFlagSetter:
 
-    def __init__(self, engine):
+    def __init__(self, engine, src_table):
         self.engine = engine
+        self.src_table = src_table
         self.metadata = MetaData()
-        self.batch_table = Table("batchqtytable1_backup", self.metadata, autoload_with=self.engine)
+        self.batch_table = Table(src_table, self.metadata, autoload_with=self.engine)
         self.recipe_table = Table("recipe_batch_info", self.metadata, autoload_with=self.engine)
 
     def check_already_ten_batches_done(self, conn, current_batch_no):
-        # print(f"Current Batch: {current_batch_no}")
-
-        # print(f"  [INFO] Checking Ten Batches Done or not")
 
         query = select(func.max(self.batch_table.c.batchno))
         latest_batch_no = conn.execute(query).scalar()
@@ -132,7 +130,7 @@ class BatchFlagSetter:
             )
 
             query = text(f"""
-                SELECT MAX(batchstarttime) FROM batchqtytable1_backup WHERE batchstarttime IS NOT NULL;
+                SELECT MAX(batchstarttime) FROM {self.src_table} WHERE batchstarttime IS NOT NULL;
             """)
 
             # print(query)
