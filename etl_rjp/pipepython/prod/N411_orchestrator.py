@@ -1,0 +1,87 @@
+import time
+import pandas as pd
+from datetime import datetime
+from N411_connector import Connector 
+from N411_flag_setter import BatchFlagSetter
+from N411_transformer import Transformer
+from N411_rev_post_to_sap import main
+
+# Silo-to-bin mapping for transformation
+SILONO_TO_BIN = {
+    'D01': 1, 'D02': 2, 'D03': 3, 'D04': 4, 'D05': 5, 'D06': 6,
+    'D07': 7, 'D08': 8, 'D09': 9, 'D10': 10, 'D11': 11, 'D12': 12,
+    'D13': 13, 'D14': 14, 'D15': 15, 'D16': 16, 'D17': 17
+}
+
+def run_etl():
+    print(f"\n#################################### N411 RAJPURA Plant Transformation & Reverse Posting ##################################")
+    print(f"\n[INFO {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Initiating transformation & reverse posting")
+    conn = Connector()
+    conn.connect() 
+    #DEBUG - 1
+    # exit(0)
+    try:
+        print("\n[INFO] Starting Batch Flag Setter...")
+        flag_updater = BatchFlagSetter(conn.engine)
+        flag_updater.update_flags()
+        print("[INFO] Flag update module completed...")
+        #DEBUG - 2
+        # exit(0)
+        print("\n[INFO] Starting Batch Transformer...")
+        transformer = Transformer(conn.engine)
+        dest_table = "rjp_bz_batchqtytable1"
+        src_table = "batchqtytable1"
+
+        # Get destination columns
+        print("  [INFO] Get column names...")
+        dest_cols = pd.read_sql(f"SELECT * FROM {dest_table} LIMIT 1", conn.engine).columns.tolist()
+        if 'updatedon' in dest_cols:
+            dest_cols.remove('updatedon')
+
+        #DEBUG - 3
+        # exit(0)
+
+        print("  [INFO] Fetch records for transformation...")
+        # Fetch batches with flag = 1
+        query = f"""
+            SELECT batchstarttime, recipe, batchno, silono, matdesc, val, ts
+            FROM batchqtytable1
+            WHERE flag = 1
+            ORDER BY batchno, silono
+            """
+
+        batch_df = pd.read_sql(query, conn.engine)
+
+        if batch_df.empty:
+            print("  [INFO] No eligible batches found for transformation this cycle. Exiting the transformer...")
+        else:
+            eligible_batches = batch_df['batchno'].nunique()
+            print(f"  [INFO] Retrieved {len(batch_df)} source rows from {eligible_batches} eligible batch(es).")
+
+            #DEBUG - 4
+            # exit(0)
+
+            # Transform batches
+            transformed_df = transformer.transform_batches(batch_df, SILONO_TO_BIN, dest_cols)
+            print(f"  [INFO] Transformed {len(batch_df)} records into {eligible_batches} batches.")
+            # Load transformed data and update source flag to 2
+            transformer.load_to_db(transformed_df, dest_table)
+            print(f"  [INFO] Loaded {len(transformed_df)} batches into the rjp_bz_batchqty_table.")
+
+        # print(f"[INFO {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] ETL cycle completed.")
+        print(f"[INFO] Transformation completed...")
+            # time.sleep(RUN_INTERVAL)
+
+    except Exception as e:
+        print(f"[ERROR] ETL failed: {e}")
+
+    finally:
+        conn.close()
+        # print("\n[END] ETL process complete.")
+        print(f"\n[Waiting] Waiting to execute the Reverse Posting.... ")
+        time.sleep(2)
+        main()
+
+
+if __name__ == "__main__":
+    run_etl()

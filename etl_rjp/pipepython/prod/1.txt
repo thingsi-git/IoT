@@ -1,0 +1,300 @@
+(cenv) plcadmin@plc-central-server:~/etl_rjp/pipepython/prod$ python N411_orchestrator.py
+
+#################################### N411 RAJPURA Plant Transformation & Reverse Posting ##################################
+
+[INFO 2026-07-29 17:50:23] Initiating transformation & reverse posting
+[INFO] Database connection established...
+[INFO] SQLAlchemy engine created...
+
+[INFO] Starting Batch Flag Setter...
+  [INFO] Batch No: 487664, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4004.9899, Calculated Qty: 3984.9649505
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487665, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 7, Total Qty: 3916.1000999999997, Calculated Qty: 3896.5195994999995
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487666, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 6, Total Qty: 3890.4201000000003, Calculated Qty: 3870.9679995
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487830, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 3995.8900000000003, Calculated Qty: 3975.9105500000005
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487831, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 4008.6198999999997, Calculated Qty: 3988.5768004999995
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487832, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 4004.1101, Calculated Qty: 3984.0895495
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487833, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 4001.1400000000003, Calculated Qty: 3981.1343
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487834, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 4000.8298999999997, Calculated Qty: 3980.8257504999997
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487835, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 4013.7901, Calculated Qty: 3993.7211495
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487836, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 4004.6097999999997, Calculated Qty: 3984.586751
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487837, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 3998.8801000000003, Calculated Qty: 3978.8856995
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487838, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 3989.1501000000003, Calculated Qty: 3969.2043495000003
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487839, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 4031.1201000000005, Calculated Qty: 4010.9644995000003
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487840, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 21478722.760100003, Calculated Qty: 21371329.146299504
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487841, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 4008.6198999999997, Calculated Qty: 3988.5768004999995
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487842, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 4013.1499, Calculated Qty: 3993.0841505
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487843, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 3989.8598999999995, Calculated Qty: 3969.9106004999994
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487844, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 3989.1001000000006, Calculated Qty: 3969.1545995000006
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487845, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 4000.8599, Calculated Qty: 3980.8556005
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487846, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 3986.8099999999995, Calculated Qty: 3966.8759499999996
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487847, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 3997.3298999999997, Calculated Qty: 3977.3432504999996
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487848, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 4010.9, Calculated Qty: 3990.8455
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487849, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 21478725.610200003, Calculated Qty: 21371331.982149
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487850, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 4011.1800000000003, Calculated Qty: 3991.1241000000005
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487851, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 4037.6101000000003, Calculated Qty: 4017.4220495000004
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487852, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 4001.5697999999998, Calculated Qty: 3981.5619509999997
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487853, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 4005.8599000000004, Calculated Qty: 3985.8306005000004
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487854, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 3992.67, Calculated Qty: 3972.70665
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487855, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 3979.9899, Calculated Qty: 3960.0899505
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487856, RNmae: 11-30D~B2-HD~20264110000048, Total Items: 10, Total Qty: 3983.7901, Calculated Qty: 3963.8711495000002
+Recipe '11-30D~B2-HD~20264110000048' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487857, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3995.5099, Calculated Qty: 3975.5323505
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487858, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3995.1100999999994, Calculated Qty: 3975.1345494999996
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487859, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3998.9301, Calculated Qty: 3978.9354495000002
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487860, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3995.4696, Calculated Qty: 3975.492252
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487861, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4010.1898, Calculated Qty: 3990.138851
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487862, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3986.540000000001, Calculated Qty: 3966.607300000001
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487863, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4001.9502999999995, Calculated Qty: 3981.9405484999993
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487864, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4006.4401999999995, Calculated Qty: 3986.4079989999996
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487865, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4003.9999, Calculated Qty: 3983.9799005
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487866, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4002.6902000000005, Calculated Qty: 3982.6767490000007
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487867, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3994.7998, Calculated Qty: 3974.825801
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487868, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4004.1798, Calculated Qty: 3984.158901
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487869, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3996.5603, Calculated Qty: 3976.5774985000003
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487870, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3994.9399999999996, Calculated Qty: 3974.9652999999994
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487871, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3986.5499000000004, Calculated Qty: 3966.6171505
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487872, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4016.6501, Calculated Qty: 3996.5668495
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487873, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4004.45, Calculated Qty: 3984.42775
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487874, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3990.5301, Calculated Qty: 3970.5774495
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487875, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4014.5899, Calculated Qty: 3994.5169505
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487876, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4006.8898999999997, Calculated Qty: 3986.8554504999997
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487877, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3994.3799000000004, Calculated Qty: 3974.4080005000005
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487878, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3995.7901, Calculated Qty: 3975.8111495000003
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487879, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4000.2801, Calculated Qty: 3980.2786995
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487880, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4007.7201, Calculated Qty: 3987.6814995
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487881, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3996.0299, Calculated Qty: 3976.0497505
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487882, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3992.0501, Calculated Qty: 3972.0898495
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487883, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3999.9802, Calculated Qty: 3979.980299
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487884, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4009.6601999999993, Calculated Qty: 3989.6118989999995
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487885, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3994.3299000000006, Calculated Qty: 3974.3582505000004
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487886, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4002.2602, Calculated Qty: 3982.248899
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487887, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3993.5903000000008, Calculated Qty: 3973.622348500001
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487888, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4004.230000000001, Calculated Qty: 3984.208850000001
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487889, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3993.3500999999997, Calculated Qty: 3973.3833494999994
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487890, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4001.8702000000003, Calculated Qty: 3981.860849
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487891, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3998.4898000000003, Calculated Qty: 3978.4973510000004
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487892, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4004.12, Calculated Qty: 3984.0994
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487893, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4003.1299000000004, Calculated Qty: 3983.1142505000003
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487894, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 3987.41, Calculated Qty: 3967.47295
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the record if TS is not null...
+  [INFO] Batch No: 487895, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 11, Total Qty: 4010.4599999999996, Calculated Qty: 3990.4076999999997
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487896, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 6, Total Qty: 3890.42, Calculated Qty: 3870.9679
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487897, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 6, Total Qty: 3888.2601, Calculated Qty: 3868.8187995
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [INFO] Batch No: 487898, RNmae: 27DAYS~B3-HD~20264110000047, Total Items: 6, Total Qty: 3884.3900999999996, Calculated Qty: 3864.9681494999995
+Recipe '27DAYS~B3-HD~20264110000047' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...
+  [DEBUG] Updated flag=1 for batches: [487664, 487665, 487666, 487830, 487831, 487832, 487833, 487834, 487835, 487836, 487837, 487838, 487839, 487840, 487841, 487842, 487843, 487844, 487845, 487846, 487847, 487848, 487849, 487850, 487851, 487852, 487853, 487854, 487855, 487856, 487857, 487858, 487859, 487860, 487861, 487862, 487863, 487864, 487865, 487866, 487867, 487868, 487869, 487870, 487871, 487872, 487873, 487874, 487875, 487876, 487877, 487878, 487879, 487880, 487881, 487882, 487883, 487884, 487885, 487886, 487887, 487888, 487889, 487890, 487891, 487892, 487893, 487894, 487895, 487896, 487897, 487898]
+^Z
+[3]+  Stopped                 python N411_orchestrator.py

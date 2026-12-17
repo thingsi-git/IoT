@@ -1,0 +1,79 @@
+package main
+
+// StaticData holds table names and their corresponding stored procedures
+var StaticData = map[string]string{
+
+	// we dont have a stored procedure for the recipe . Because it has more than 100 columns
+	//we can have the
+	// direct query for recipe
+	//plantname ~ table name ~ real table name
+	"poultry~StockLog":            "ind_poultry_stocklog",
+	"poultry~Run_Time":            "ind_poultry_run_time",
+	"poultry~Recipe_Details":      "ind_poultry_recipe_details",
+	"poultry~PM_Log_Report":       "ind_poultry_pm_log_report",
+	"poultry~Material_Entry":      "ind_poultry_material_entry",
+	"poultry~Log_Report":          "ind_poultry_log_report",
+	"poultry~EventLog":            "ind_poultry_eventlog",
+	"poultry~EquipmentName":       "ind_poultry_equipmentname",
+	"poultry~EquipmentHistory":    "ind_poultry_equipmenthistory",
+	"poultry~Dispatch_Entry":      "ind_poultry_dispatch_entry",
+	"poultry~BGM_C":               "ind_poultry_bgm_c",
+	"poultry~BGM_1":               "ind_poultry_bgm_1",
+	"poultry~Batch_Report":        "ind_poultry_batch_report",
+	"fishfeed~EquipmentHistory":   "ind_ff_equipment_history",
+	"fishfeed~Batch_Report":       "ind_ff_batch_report",
+	"fishfeed~Material_Entry":     "ind_ff_material_entry",
+	"fishfeed~EquipmentName":      "ind_ff_equipment_name",
+	"fishfeed~StockLog":           "ind_ff_stock_log",
+	"fishfeed~Recipe_Details":     "ind_ff_recipe_details",
+	"fishfeed~EventLog":           "ind_ff_event_log",
+	"fishfeed~Run_Time":           "ind_ff_run_time",
+	"fishfeed~Hour_Log":           "ind_ff_hour_log",
+	"fishfeed~BGM_6":              "ind_ff_bgm_6",
+	"fishfeed~BGM_C":              "ind_ff_bgm_c",
+	"fishfeed~BGM_1":              "ind_ff_bgm_1",
+	"fishfeed~BGM_3":              "ind_ff_bgm_3",
+	"fishfeed~BGM_4":              "ind_ff_bgm_4",
+	"fishfeed~BGM_5":              "ind_ff_bgm_5",
+	"shrimpfeed~Batch_Report":     "ind_sf_batch_report",
+	"shrimpfeed~Batch_Report_1":   "ind_sf_batch_report_1",
+	"shrimpfeed~Calibration":      "ind_sf_calibration",
+	"shrimpfeed~EquipmentHistory": "ind_sf_equipment_history",
+	"shrimpfeed~EquipmentName":    "ind_sf_equipment_name",
+	"shrimpfeed~EventLog":         "ind_sf_event_log",
+	"shrimpfeed~Hour_Log":         "ind_sf_hour_log",
+	"shrimpfeed~Material_Entry":   "ind_sf_material_entry",
+	"shrimpfeed~PM_Temp_Log":      "ind_sf_pm_temp_log",
+	"shrimpfeed~Recipe_Details":   "ind_sf_recipe_details",
+	"shrimpfeed~Run_Hour":         "ind_sf_run_hour",
+	"shrimpfeed~StockLog":         "ind_sf_stock_log",
+	"refinery~Batch_Data":         "ind_ref_batch_data",
+	"refinery~KWH_LOG":            "ind_ref_kwh_log",
+	"refinery~Log_Data":           "ind_ref_log_data",
+}
+var opcUrl = map[string]string{
+
+	// we dont have a stored procedure for the recipe . Because it has more than 100 columns
+	//we can have the
+	// direct query for recipe
+	//plantname ~ table name ~ real table name
+	//"poultry~StockLog" : "ind_poultry_stocklog",
+	"indamara": "ind_poultry_run_time",
+	//"poultry~Recipe_Details" : "ind_poultry_recipe_details",
+
+}
+
+func GetOpcUrl(plantName string) (string, bool) {
+	url, exists := opcUrl[plantName]
+	return url, exists
+}
+
+// GetStoredProcedure returns the stored procedure name for a given table
+func GetStoredProcedure(plantName, tableName string) (string, bool) {
+	// Combine plantName and tableName with tilda separator
+	key := plantName + "~" + tableName
+
+	// Check if the key exists in StaticData
+	procedure, exists := StaticData[key]
+	return procedure, exists
+}

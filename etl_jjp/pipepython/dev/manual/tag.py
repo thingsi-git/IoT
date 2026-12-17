@@ -1,0 +1,218 @@
+import psycopg2
+import json
+import time
+from decimal import Decimal
+from datetime import datetime, timedelta
+from static import get_table_schema, get_proc_name
+
+
+# ------------- Utility for chunking -------------
+def chunked(iterable, size):
+    """Yield successive size-sized chunks from iterable (list/tuple)."""
+    for i in range(0, len(iterable), size):
+        yield iterable[i:i + size]
+
+# ------------- Data cleaning/serialization -------------
+def rows_to_json_dicts(rows, columns):
+    """Convert rows (tuples) to list of dicts with cleaning."""
+    dicts = []
+    for row in rows:
+        d = {}
+        for i, col in enumerate(columns):
+            val = row[i] if i < len(row) else None
+            # Clean types
+            if isinstance(val, datetime):
+                val = val.strftime("%Y-%m-%d %H:%M:%S")
+            elif isinstance(val, Decimal):
+                val = float(val)
+            d[col] = val
+        dicts.append(d)
+    return dicts
+
+# ------------- PostgreSQL Handler -------------
+class CentralDB:
+    
+    def __init__(self, host, database, user, password, port=5432):
+        self.host = host
+        self.database = database
+        self.user = user
+        self.password = password
+        self.port = port
+        self.conn = None
+        self.cur = None
+
+    def connect(self):
+        try:
+            self.conn = psycopg2.connect(
+                host=self.host, database=self.database,
+                user=self.user, password=self.password, port=self.port
+            )
+            self.cur = self.conn.cursor()
+            print(f"[INFO {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]: Central server connection established...")
+        except psycopg2.Error as e:
+            print(f"[Connection Error]: {e}")
+            raise
+
+    def close(self):
+        if self.cur: self.cur.close()
+        if self.conn: self.conn.close()
+        print(f"[INFO {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]: Central server connection closed...")
+
+    def get_last_timestamp(self, table):
+        try:         
+            query = f"SELECT ts FROM {table} WHERE ts IS NOT NULL ORDER BY ts DESC LIMIT 1;"
+            self.cur.execute(query)
+            result = self.cur.fetchone()
+            return result[0] if result and result[0] else None
+
+        except Exception as e:
+            print(f"[UNEXPECTED ERROR] get_last_timestamp({table}): {e}")
+            return None
+
+    def insert_rows_jsonb(self, table, rows):
+        try:
+            proc_name = get_proc_name(table)
+            print(f"  [INFO] Insert procedure for {table} is: {proc_name}")
+            
+            if not proc_name:
+                print(f"[ERROR] No insert proc found for table {table}")
+                return
+            
+            columns = get_table_schema(table)
+            json_rows = json.dumps(rows_to_json_dicts(rows, columns))
+            self.cur.execute(f"CALL {proc_name}(%s);", (json_rows,))
+            self.conn.commit()
+            print(f"  [INFO] Inserted {len(rows)} rows into {table} via {proc_name}")
+
+        except Exception as e:
+            print(f"[UNEXPECTED ERROR] While inserting into {table}: {e}")
+
+# ------------- OPC Handler -------------
+class OpcDB:
+    
+    def __init__(self, host, database, user, password, port=5432):
+        self.host = host
+        self.database = database
+        self.user = user
+        self.password = password
+        self.port = port
+        self.conn = None
+        self.cur = None
+
+    def connect(self):
+        try:
+            self.conn = psycopg2.connect(
+                host=self.host, database=self.database,
+                user=self.user, password=self.password, port=self.port
+            )
+            self.cur = self.conn.cursor()
+            print(f"[INFO {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]: OPC server connection established...")
+        except psycopg2.Error as e:
+            print(f"[Connection Error]: {e}")
+            raise
+
+    def close(self):
+        if self.cur: self.cur.close()
+        if self.conn: self.conn.close()
+        print(f"[INFO {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]: OPC server connection closed...")
+
+    def fetch_table_data(self, table, last_ts=None):
+        try:
+            last_ts = '2026-07-01 00:00:00'
+            if last_ts:
+                query = f"SELECT * FROM {table} WHERE ts >= %s AND tagindex IN (8)"
+                print(f"  [INFO] {query}--> {last_ts}")
+                
+                self.cur.execute(query, (last_ts,))
+            
+            else:
+                print(f"  [INFO] No last timestamp found for table {table}. Fetching all data.")
+                
+                query = f"SELECT * FROM {table}"
+                print(f"  [INFO] {query}")
+                
+                self.cur.execute(query)
+                
+            rows = self.cur.fetchall()
+            return rows
+
+        except Exception as e:
+            print(f"[UNEXPECTED ERROR] fetch_table_data({table}): {e}")
+            return []
+
+
+# ------------- Main ETL Pipeline -------------
+def main():
+
+    print(
+        "------------------------------------- "
+        "N446 JAJJPUR ETL Tag Pipeline Started "
+        "------------------------------------- "
+    )
+
+    # ------ CONFIG ------
+    cent = CentralDB(
+        host="172.16.0.186",
+        database="ibg_jjp",
+        user="postgres",
+        password="Nmnv@12021976"
+    )
+
+    opc = OpcDB(
+        host="192.168.40.229",
+        database="ibg_jjp",
+        user="postgres",
+        password="Nmnv@12021977"
+    )
+
+    # tables = ['runfloattable', 'energy_floattable', 'totalizer_floattable']
+    tables = ['totalizer_floattable']
+    print("[INFO] Available source tables:", tables)
+    
+    BATCH_SIZE = 5000
+    error_count = 0
+    ERROR_THRESHOLD = 6
+
+    print(f"\n[INFO {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]: Starting ETL cycle...")
+    
+    try:
+        cent.connect()
+        opc.connect()
+        
+        error_count = 0
+        
+        for tbl in tables:
+            print(f"\n[INFO] Processing table: {tbl}")
+            
+            last_ts = cent.get_last_timestamp(tbl)
+            print(f"  [INFO] Last timestamp for table: {tbl} is {last_ts}")
+            
+            rows = opc.fetch_table_data(tbl, last_ts)
+            print(f"  [INFO] Got {len(rows)} rows from SQL Server for {tbl}")
+            
+            if not rows:
+                print(f"  [INFO] No new rows for {tbl}")
+                continue
+            
+            print("  [INFO] Wait for 30 seconnds to insert the data...")
+            time.sleep(30)
+            
+            for chunk in chunked(rows, BATCH_SIZE):
+                print(f"  [INFO] Inserting chunk of {len(chunk)} rows...")
+                cent.insert_rows_jsonb(tbl, chunk)
+    
+    except Exception as e:
+        print(f"\n[FATAL ERROR]: {e}")
+        error_count += 1
+        print(f"[ERROR COUNT]: {error_count}")
+        if error_count >= ERROR_THRESHOLD:
+            error_count = 0
+    
+    finally:
+        opc.close()
+        cent.close()
+        print(f"[INFO {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]: Cycle complete. Restarting in 15 minutes...\n")
+
+
+if __name__ == "__main__":
+    main()

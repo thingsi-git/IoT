@@ -1,0 +1,318 @@
+#################################### N416 MUZAFFARPUR Plant Transformation & Reverse Posting ##################################
+
+[INFO 2026-07-29 19:46:05] Initiating transformation & reverse posting
+[INFO] Database connection established...
+[INFO] SQLAlchemy engine created...
+
+[INFO] Starting Batch Flag Setter...
+
+[INFO] Batch No: 233778, RNmae: c1v13 4mt, Total Items: 10, Total Qty: 4029.15, Calculated Qty: 4009.00425
+  [INFO] Recipe 'c1v13 4mt' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233778 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 42
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233779, RNmae: c1v13 4mt, Total Items: 10, Total Qty: 3961.3498999999997, Calculated Qty: 3941.5431504999997
+  [INFO] Recipe 'c1v13 4mt' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233779 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 41
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233780, RNmae: c1v13 4mt, Total Items: 10, Total Qty: 3971.15, Calculated Qty: 3951.29425
+  [INFO] Recipe 'c1v13 4mt' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233780 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 40
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233781, RNmae: C2V10 4MT, Total Items: 9, Total Qty: 4010.8900000000003, Calculated Qty: 3990.8355500000002
+  [INFO] Recipe 'C2V10 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233781 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 39
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233782, RNmae: C2V10 4MT, Total Items: 9, Total Qty: 3975.3399, Calculated Qty: 3955.4632005
+  [INFO] Recipe 'C2V10 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233782 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 38
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233783, RNmae: C2V10 4MT, Total Items: 9, Total Qty: 3977.3900000000003, Calculated Qty: 3957.5030500000003
+  [INFO] Recipe 'C2V10 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233783 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 37
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233784, RNmae: C2V10 4MT, Total Items: 9, Total Qty: 3969.8903, Calculated Qty: 3950.0408485
+  [INFO] Recipe 'C2V10 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233784 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 36
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233785, RNmae: C2V10 4MT, Total Items: 9, Total Qty: 3966.3199, Calculated Qty: 3946.4883005
+  [INFO] Recipe 'C2V10 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233785 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 35
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233786, RNmae: C2V10 4MT, Total Items: 6, Total Qty: 3929.4098, Calculated Qty: 3909.7627509999998
+  [INFO] Recipe 'C2V10 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233786 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 34
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233787, RNmae: C2V10 4MT, Total Items: 5, Total Qty: 3896.81, Calculated Qty: 3877.32595
+  [INFO] Recipe 'C2V10 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233787 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 33
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233788, RNmae: C2V10 4MT, Total Items: 9, Total Qty: 3969.44, Calculated Qty: 3949.5928
+  [INFO] Recipe 'C2V10 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233788 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 32
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233789, RNmae: C2V10 4MT, Total Items: 9, Total Qty: 3979.1199, Calculated Qty: 3959.2243005
+  [INFO] Recipe 'C2V10 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233789 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 31
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233790, RNmae: C2V10 4MT, Total Items: 8, Total Qty: 3664.3698, Calculated Qty: 3646.047951
+  [INFO] Recipe 'C2V10 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233790 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 30
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233791, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 4055.1503000000002, Calculated Qty: 4034.8745485000004
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233791 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 29
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233792, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 3999.2898999999993, Calculated Qty: 3979.2934504999994
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233792 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 28
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233793, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 3998.2302999999997, Calculated Qty: 3978.2391485
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233793 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 27
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233794, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 3993.1100000000006, Calculated Qty: 3973.1444500000007
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233794 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 26
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233795, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 4006.0099999999998, Calculated Qty: 3985.97995
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233795 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 25
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233796, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 3994.4798999999994, Calculated Qty: 3974.5075004999994
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233796 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 24
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233797, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 4003.4699999999993, Calculated Qty: 3983.4526499999993
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233797 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 23
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233798, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 3990.0701, Calculated Qty: 3970.1197494999997
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233798 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 22
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233799, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 4000.0598999999997, Calculated Qty: 3980.0596004999998
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233799 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 21
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233800, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 3989.0598000000005, Calculated Qty: 3969.1145010000005
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233800 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 20
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233801, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 4000.2, Calculated Qty: 3980.1989999999996
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233801 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 19
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233802, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 3996.8102, Calculated Qty: 3976.826149
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233802 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 18
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233803, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 3981.3997999999997, Calculated Qty: 3961.492801
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233803 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 17
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233804, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 4014.7398999999996, Calculated Qty: 3994.6662004999994
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233804 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 16
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233805, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 4001.2300000000005, Calculated Qty: 3981.2238500000003
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233805 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 15
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233806, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 3994.5501, Calculated Qty: 3974.5773495
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233806 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 14
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233807, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 3998.2099000000007, Calculated Qty: 3978.218850500001
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233807 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 13
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233808, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 3986.0400000000004, Calculated Qty: 3966.1098
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233808 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 12
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233809, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 3996.559999999999, Calculated Qty: 3976.577199999999
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233809 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 11
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233810, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 4003.7403000000004, Calculated Qty: 3983.7215985000003
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233810 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 10
+  [INFO] Updating because 10 newer batches have already completed.
+
+[INFO] Batch No: 233811, RNmae: L1V12 4MT, Total Items: 11, Total Qty: 3985.9201000000003, Calculated Qty: 3965.9904995
+  [INFO] Recipe 'L1V12 4MT' not found.
+  [INFO] Total Items in the Formula: 0 & Total Qty: 0.0
+  [INFO] Recipe not found. Checking whether 10 newer batches have completed...
+  [INFO] Current Batch Number: 233811 & Latest Batch Number: 233820
+  [INFO] No.of batches gone = 9
+  [INFO] Holding batch '233811'. Waiting for 10 newer batches.
+  [DEBUG] Updated t_flag=1 for batches: [233778, 233779, 233780, 233781, 233782, 233783, 233784, 233785, 233786, 233787, 233788, 233789, 233790, 233791, 233792, 233793, 233794, 233795, 233796, 233797, 233798, 233799, 233800, 233801, 233802, 233803, 233804, 233805, 233806, 233807, 233808, 233809, 233810]
+[INFO] Flag update module completed...
+
+[INFO] Database connection closed...
+[INFO] SQLAlchemy engine disposed...
+
+
+def test_sqlserver_connection():
+    server = '192.168.7.253'      # <-- replace with your server's IP/hostname
+    database = 'ABIS'             # <-- replace with your database name
+    username = 'IBGROUP_ABIS'     # <-- replace with your username
+    password = 'Abis@54321'       # <-- replace with your password
+
+    print(pyodbc.drivers())  # List available ODBC drivers
+
+    # If using SQL Server Authentication:
+    conn_str = (
+        f"DRIVER={'ODBC Driver 18 for SQL Server'};"
+        f"SERVER={server};"
+        f"DATABASE={database};"
+        f"UID={username};"
+        f"PWD={password};"
+        f"Encrypt=no;"    # Remove or set to yes if your server requires encryption
+        # f"TrustServerCertificate=yes;"
+    )
+
+    try:
+        conn = pyodbc.connect(conn_str, timeout=120)
+        cursor = conn.cursor()
+        cursor.execute("SELECT @@VERSION;")
+        row = cursor.fetchone()
+        print("Connection successful! SQL Server version:", row[0])
+        cursor.close()
+        conn.close()
+    except Exception as e:
+        print("Failed to connect or query SQL Server:", e)
+
+if __name__ == "__main__":
+    test_sqlserver_connection()opcadmin@opcmuzaffarpur:

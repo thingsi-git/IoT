@@ -1,0 +1,44 @@
+2026/06/16 15:33:04 main.go:87: Connected to source DB. Starting sync...
+2026/06/16 15:33:04 main.go:101: 4 unsent records found
+2026/06/16 15:33:04 main.go:126: Processing recipe SCREEN TEST-1 for plant N505
+2026/06/16 15:33:04 main.go:128: No target DB mapping found for plant: N505
+2026/06/16 15:33:04 main.go:126: Processing recipe FIN-32/4~F-32-4-~20265050000005 for plant N505
+2026/06/16 15:33:04 main.go:128: No target DB mapping found for plant: N505
+2026/06/16 15:33:04 main.go:126: Processing recipe IB 8811 25-27/3-4 PR~F-8811~20265050000007 for plant N505
+2026/06/16 15:33:04 main.go:128: No target DB mapping found for plant: N505
+2026/06/16 15:33:04 main.go:126: Processing recipe SCREEN TEST-2 for plant N505
+2026/06/16 15:33:04 main.go:128: No target DB mapping found for plant: N505
+2026/06/16 15:33:20 main.go:87: Connected to source DB. Starting sync...
+2026/06/16 15:33:20 main.go:101: 4 unsent records found
+2026/06/16 15:33:20 main.go:126: Processing recipe SCREEN TEST-1 for plant N505
+2026/06/16 15:33:20 main.go:128: No target DB mapping found for plant: N505
+2026/06/16 15:33:20 main.go:126: Processing recipe FIN-32/4~F-32-4-~20265050000005 for plant N505
+2026/06/16 15:33:20 main.go:128: No target DB mapping found for plant: N505
+2026/06/16 15:33:20 main.go:126: Processing recipe IB 8811 25-27/3-4 PR~F-8811~20265050000007 for plant N505
+2026/06/16 15:33:20 main.go:128: No target DB mapping found for plant: N505
+2026/06/16 15:33:20 main.go:126: Processing recipe SCREEN TEST-2 for plant N505
+2026/06/16 15:33:20 main.go:128: No target DB mapping found for plant: N505
+2026/06/16 15:36:40 main.go:67: 
+2026/06/16 15:36:40 main.go:68: ******************** Starting recipe manual info sync process ********************
+2026/06/16 15:36:40 main.go:89: Connected to source DB. Starting sync...
+2026/06/16 15:36:40 main.go:103: 4 unsent records found
+2026/06/16 15:36:40 main.go:128: Processing recipe SCREEN TEST-1 for plant N505
+2026/06/16 15:36:40 main.go:130: No target DB mapping found for plant: N505
+2026/06/16 15:36:40 main.go:128: Processing recipe FIN-32/4~F-32-4-~20265050000005 for plant N505
+2026/06/16 15:36:40 main.go:130: No target DB mapping found for plant: N505
+2026/06/16 15:36:40 main.go:128: Processing recipe IB 8811 25-27/3-4 PR~F-8811~20265050000007 for plant N505
+2026/06/16 15:36:40 main.go:130: No target DB mapping found for plant: N505
+2026/06/16 15:36:40 main.go:128: Processing recipe SCREEN TEST-2 for plant N505
+2026/06/16 15:36:40 main.go:130: No target DB mapping found for plant: N505
+2026/06/16 15:37:13 main.go:67: 
+2026/06/16 15:37:13 main.go:68: ******************** Starting recipe manual info sync process ********************
+2026/06/16 15:37:13 main.go:89: Connected to source DB. Starting sync...
+2026/06/16 15:37:13 main.go:103: 4 unsent records found
+2026/06/16 15:37:13 main.go:128: Processing recipe SCREEN TEST-1 for plant N505
+2026/06/16 15:37:13 main.go:130: No target DB mapping found for plant: N505
+2026/06/16 15:37:13 main.go:128: Processing recipe FIN-32/4~F-32-4-~20265050000005 for plant N505
+2026/06/16 15:37:13 main.go:130: No target DB mapping found for plant: N505
+2026/06/16 15:37:13 main.go:128: Processing recipe IB 8811 25-27/3-4 PR~F-8811~20265050000007 for plant N505
+2026/06/16 15:37:13 main.go:130: No target DB mapping found for plant: N505
+2026/06/16 15:37:13 main.go:128: Processing recipe SCREEN TEST-2 for plant N505
+2026/06/16 15:37:13 main.go:130: No target DB mapping found for plant: N505
