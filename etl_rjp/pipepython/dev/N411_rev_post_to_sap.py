@@ -262,7 +262,7 @@ class DynamicJsonAPI:
             # Define the SQL query
             sql = f"""
             UPDATE {BZ_TBL}
-            SET flag = 1
+            SET r_flag = 1
             WHERE batch_no = %s AND ts = %s;
             """
             # Prepare data
@@ -796,7 +796,8 @@ class DynamicJsonAPI:
             query = f"""
                 SELECT {select_cols}
                 FROM {BZ_TBL}
-                WHERE r_flag = 0;
+                WHERE r_flag = 0
+                ORDER BY batch_no DESC;
             """
 
             result = dbase.execute_query(query,)
