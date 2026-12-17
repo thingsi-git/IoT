@@ -752,7 +752,7 @@ class DynamicJsonAPI:
             dbase.connect()
 
             # --- Build columns and query dynamically from schema ---
-            columns = TABLE_SCHEMA.get(tbl)
+            columns = TABLE_SCHEMA.get(BZ_TBL)
 
             if not columns:
                 print(f"  [ERROR] No schema found for table '{tbl}'.")
