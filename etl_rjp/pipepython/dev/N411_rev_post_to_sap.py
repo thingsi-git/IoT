@@ -253,6 +253,32 @@ class DynamicJsonAPI:
             dbase.close()
 
 
+    def change_flag(self, batch_no, ts):
+        print("\n[INFO] Changing Flag...")
+        try:
+            dbase = RjpDB()
+            dbase.connect()
+            cursor = dbase.cursor
+            # Define the SQL query
+            sql = f"""
+            UPDATE {BZ_TBL}
+            SET flag = 1
+            WHERE batch_no = %s AND ts = %s;
+            """
+            # Prepare data
+            data = (batch_no, ts)
+            # Execute the query
+            cursor.execute(sql, data)
+            dbase.connection.commit()
+            print(f"  [INFO] Flag changed successfully for batch_no: {batch_no} and ts: {ts}")
+        except Exception as e:
+            print(f"  [ERROR] Error changing flag: {e}")
+            email.send_email(filename=curr_file_path, message='[ERROR] In Change Flag Method:- \n' + str(e))
+        finally:
+            # Close the cursor and connection
+            dbase.close()
+
+
     def construct_json(self, plc_dict, sap_dict):
         print("\n[INFO] Constructing JSON ...")
         payload = []
@@ -555,7 +581,7 @@ class DynamicJsonAPI:
         
         ret_json = self.construct_json(plc_dict, sap_dict)
         print(f"  [INFO] Constructed JSON for SAP: {ret_json}")
-        exit(0)
+        # exit(0)
 
         headers = {
             "X-Requested-With": "*",  # Use * as requested
@@ -563,14 +589,20 @@ class DynamicJsonAPI:
         }
         is_processing_required = 0
 
-        response = requests.post(zplc_rev_posting_url, data=ret_json, headers=headers,auth=HTTPBasicAuth(username, password))
-        if response.status_code // 100 == 2:
-            print(f"  [INFO] API call successful with status code {response.status_code}")
-            try:
-                response_data = response.json()  # Get the response as JSON
+        # response = requests.post(zplc_rev_posting_url, data=ret_json, headers=headers,auth=HTTPBasicAuth(username, password))
+        # if response.status_code // 100 == 2:
+        #     print(f"  [INFO] API call successful with status code {response.status_code}")
+        #     self.change_flag(plc_dict.get("batch_no"), plc_dict.get("ts"))
+        #     try:
+        #         response_data = response.json()  # Get the response as JSON
                 
-            except ValueError:
-                print("  [API] Response is not a valid JSON")
+        #     except ValueError:
+        #         print("  [API] Response is not a valid JSON")
+        
+        n = int(input("Enter the number of times to call the API: "))
+        if n == 201:
+            self.change_flag(plc_dict.get("batch_no"), plc_dict.get("ts"))
+
         else:
             print(f"  [ERROR] API call failed with status code {response.status_code}")
             is_processing_required = 1
@@ -584,17 +616,17 @@ class DynamicJsonAPI:
                 email.send_email(filename=curr_file_path, message='[ERROR] In Call Api Method:- \n' + str(response.status_code) + str(response.text))
                 return response.status_code, response.text
         
-        # Now we will have to call an api to keep the record in reverse_posting_sap
-        plant_name = sap_dict.get("plant_code", "N411")
-        date_time = plc_dict.get("ts", "")
-        processing_required = is_processing_required
-        batch_number =plc_dict.get("batch_no")
-        return_code = response.status_code
-        return_message = response.text
-        json_string = ret_json
-        api_return_code =response.status_code
-        self.keep_record(plant_name,date_time,processing_required,batch_number,return_code,return_message,json_string,api_return_code)
-        print(f"  [INFO] ********************** Book Keeping is done for the batch: {batch_number} *****************************")
+        # # Now we will have to call an api to keep the record in reverse_posting_sap
+        # plant_name = sap_dict.get("plant_code", "N411")
+        # date_time = plc_dict.get("ts", "")
+        # processing_required = is_processing_required
+        # batch_number =plc_dict.get("batch_no")
+        # return_code = response.status_code
+        # return_message = response.text
+        # json_string = ret_json
+        # api_return_code =response.status_code
+        # self.keep_record(plant_name,date_time,processing_required,batch_number,return_code,return_message,json_string,api_return_code)
+        # print(f"  [INFO] ********************** Book Keeping is done for the batch: {batch_number} *****************************")
 
 
     def propagate_virtual_bin_details(self, data: dict) -> dict:
