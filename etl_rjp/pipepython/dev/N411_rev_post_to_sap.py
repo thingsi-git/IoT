@@ -755,7 +755,7 @@ class DynamicJsonAPI:
             columns = TABLE_SCHEMA.get(BZ_TBL)
 
             if not columns:
-                print(f"  [ERROR] No schema found for table '{tbl}'.")
+                print(f"  [ERROR] No schema found for table '{BZ_TBL}'.")
                 return
 
             select_cols = ', '.join(columns)
@@ -771,16 +771,16 @@ class DynamicJsonAPI:
             print(f"  [INFO] Retrieved {len(result) if result else 0} batch records. Sending for processing...")
             dbase.close()
 
-            exit(0)
+            # exit(0)
 
             if result:
                 for row in result:
 
-                    plc_dict = self.process_batch_row(tbl, row)
-                    # print(f"  [DICT INFO] PLC Dict: {plc_dict}")
+                    plc_dict = self.process_batch_row(BZ_TBL, row)
+                    print(f"  [DICT INFO] PLC Dict: {plc_dict}")
 
                     sap_dict = self.process_json_recipe(plc_dict)
-                    # print(f"  [DICT INFO] SAP Dict: {sap_dict}")
+                    print(f"  [DICT INFO] SAP Dict: {sap_dict}")
 
                     if not plc_dict or not sap_dict:
                         print("  [WARNING] Either plc_dict or sap_dict is empty. Skipping reverse posting...")
@@ -790,13 +790,13 @@ class DynamicJsonAPI:
 
                     sap_dict = self.propagate_virtual_bin_details(sap_dict)
 
-                    # self.call_api(plc_dict, sap_dict)
+                    self.call_api(plc_dict, sap_dict)
             else:
                 print("  [WARNING] No batch data found for the given date and time...")
 
         except Exception as e:
             print(f"  [ERROR] Error occurred while getting batch data: {str(e)}")
-            email.send_email(filename=curr_file_path, message='[ERROR] In Get Batch Data Method:- \n' + str(e), table_name=tbl)    
+            email.send_email(filename=curr_file_path, message='[ERROR] In Get Batch Data Method:- \n' + str(e), table_name=BZ_TBL)    
 
 
 
