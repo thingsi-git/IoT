@@ -1,0 +1,34 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+.venv/
+env/
+oenv/
+cbanaconda/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Python build files
+build/
+dist/
+*.egg-info/
+
+# Nuitka generated directories
+*.build/
+*.dist/
+*.onefile-build/
+
+# IDE configuration
+.vscode/
+.idea/
