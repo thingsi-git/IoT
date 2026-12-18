@@ -128,7 +128,7 @@ class BatchFlagSetter:
         with self.engine.begin() as conn:
 
             # Step 1: Load all batches with flag 0
-            query = select(self.batch_table).where(self.batch_table.c.flag == 0).order_by(self.batch_table.c.batchno.asc())
+            query = select(self.batch_table).where(self.batch_table.c.t_flag == 0).order_by(self.batch_table.c.batchno.asc())
             df = pd.read_sql(query, conn)
             if df.empty:
                 print("  [INFO] No pending batches to process!! Exiting the flag setter...")
@@ -139,7 +139,7 @@ class BatchFlagSetter:
             to_update_flags = []
 
             for batch_no, batch_rows in batch_groups:
-                print(f"  \n[INFO] Batch No: {batch_no}, RNmae: {batch_rows["recipe"].iloc[0]}, Total Items: {len(batch_rows)}, Total Qty: {batch_rows["val"].sum()}, Calculated Qty: {batch_rows["val"].sum() * 0.995}")
+                print(f"  \n[INFO] Batch No: {batch_no}, RNmae: {batch_rows['recipe'].iloc[0]}, Total Items: {len(batch_rows)}, Total Qty: {batch_rows['val'].sum()}, Calculated Qty: {batch_rows['val'].sum() * 0.995}")
 
                 t_items, t_qty = self.get_recipe_itachi_total_items_total_qty(batch_rows["recipe"].iloc[0])
                 print(f"  [INFO] Total Items in the Formula: {t_items} & Total Qty: {t_qty}")
