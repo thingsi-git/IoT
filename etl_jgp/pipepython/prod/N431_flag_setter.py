@@ -196,8 +196,8 @@ class BatchFlagSetter:
 
             # Step 5: Update the flag to 1 for eligible batches
             if to_update_flags:
-                stmt = update(self.batch_table).where(self.batch_table.c.batchno.in_(to_update_flags)).values(flag=1)
+                stmt = update(self.batch_table).where(self.batch_table.c.batchno.in_(to_update_flags)).values(t_flag=1)
                 conn.execute(stmt)
-                print(f"  [DEBUG] Updated flag=1 for batches: {to_update_flags}")
+                print(f"  [DEBUG] Updated t_flag=1 for batches: {to_update_flags}")
             else:
                 print("  [INFO] No batches met the criteria for flag=1 update!! Exiting the flag setter...")
