@@ -124,7 +124,7 @@ class BatchFlagSetter:
 
 
     def update_flags(self):
-
+        print("[INFO] Starting flag update process...")
         with self.engine.begin() as conn:
 
             # Step 1: Load all batches with flag 0
