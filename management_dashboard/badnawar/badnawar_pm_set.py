@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 import psycopg2
 
-RUN_MODE = "full"  # Set to "daily" to refresh from the Kakashi timestamp.
+RUN_MODE = "daily"  # Set to "daily" to refresh from the Kakashi timestamp.
 FULL_START_DATE = "2026-10-01"
 FULL_CHUNK_DAYS = 5
 IST = ZoneInfo("Asia/Kolkata")
