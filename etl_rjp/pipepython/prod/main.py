@@ -82,20 +82,33 @@ class CentralDB:
 
     def delete_table_data(self, tbl, tmstmp):
         try:
-            print(f"  [INFO] Deleteing 4 hours records for table: {tbl}")
-            query = f"DELETE FROM {tbl} WHERE ts >= %s;"
-            self.cur.execute(query, (tmstmp,))
-            deleted_rows = self.cur.rowcount
+            timestamp_column = (
+                "batchstarttime"
+                if tbl == "batchqtytable1"
+                else "ts"
+            )
 
-            print(f"  [INFO] Deleted {deleted_rows} rows from public.{tbl} where ts >= {tmstmp}")
+            query = f"""
+                WITH deleted AS (
+                    DELETE FROM {tbl}
+                    WHERE {timestamp_column} >= %s
+                    RETURNING {timestamp_column}
+                )
+                SELECT
+                    COUNT(*),
+                    MIN({timestamp_column}),
+                    MAX({timestamp_column})
+                FROM deleted;
+            """
+
+            self.cur.execute(query, (tmstmp,))
+            deleted_rows, min_ts, max_ts = self.cur.fetchone()
 
             return deleted_rows
 
         except psycopg2.Error as e:
-            print(
-                f"  [DB ERROR {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]: "
-                f"Failed deleting packing_table2 data: {e}"
-            )
+            print(f"  [DB ERROR] Failed deleting {tbl}: {e}")
+            raise
 
 
     def insert_rows_jsonb(self, table, rows):
@@ -172,16 +185,26 @@ class OpcDB:
             }
 
             if last_ts and table in timestamp_tables:
-                
-                last_ts_4 = last_ts - timedelta(hours=4)
+
+                last_ts_4 = last_ts - (
+                    timedelta(days=5)
+                    if table == "batchqtytable1"
+                    else timedelta(hours=4)
+                )
+
                 timestamp_column = timestamp_tables[table]
 
                 query = f"""
                     SELECT *
                     FROM {table}
-                    WHERE {timestamp_column} > %s
+                    WHERE {timestamp_column} >= %s
                 """
-                print(f"  [INFO] Executing query for {table} with last timestamp {last_ts_4}.")
+
+                print(
+                    f"  [INFO] Executing query for {table} "
+                    f"with last timestamp {last_ts_4}."
+                )
+
                 self.cur.execute(query, (last_ts_4,))
 
             elif last_ts is None and table in timestamp_tables:
@@ -251,8 +274,14 @@ def main():
                 print(f"  [INFO] No new rows for {tbl}")
                 continue
             
-            if  tbl == 'packing_table2':
-                last_ts_4 = last_ts - timedelta(hours=4)
+            if tbl in ('batchqtytable1', 'packing_table2') and last_ts:
+
+                last_ts_4 = last_ts - (
+                    timedelta(days=5)
+                    if tbl == 'batchqtytable1'
+                    else timedelta(hours=4)
+                )
+
                 cent.delete_table_data(tbl, last_ts_4)
                 
             for chunk in chunked(rows, BATCH_SIZE):
