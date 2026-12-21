@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 import psycopg2
 
-RUN_MODE = "daily"  # Change to "full" for a historical load.
+RUN_MODE = "full"  # Set to "daily" to refresh from the Kakashi timestamp.
 FULL_START_DATE = "2026-10-01"
 FULL_CHUNK_DAYS = 5
 IST = ZoneInfo("Asia/Kolkata")
@@ -205,14 +205,29 @@ def connect(config):
     )
 
 
-def load_window(now):
+def load_window(now, kakashi):
     if RUN_MODE == "full":
         start = datetime.combine(date.fromisoformat(FULL_START_DATE), time.min)
         end = now.replace(minute=0, second=0, microsecond=0)
         return start, end, timedelta(days=FULL_CHUNK_DAYS)
 
-    today = datetime.combine(now.date(), time.min)
-    return today - timedelta(days=1), now, timedelta(days=2)
+    with kakashi:
+        with kakashi.cursor() as cur:
+            cur.execute(
+                """
+                SELECT MAX(ts)::timestamp AS last_ts
+                FROM public.badnawar_pelletmill_data
+                WHERE ts < %s
+                """,
+                (now,),
+            )
+            last_ts = cur.fetchone()[0]
+
+    last_day = last_ts.date() if last_ts is not None else now.date()
+    start = datetime.combine(last_day - timedelta(days=1), time.min)
+
+    print(f"Kakashi last PM timestamp: {last_ts}", flush=True)
+    return start, now, timedelta(days=2)
 
 
 def production_hours(seconds):
@@ -262,7 +277,7 @@ def main():
             return
 
         now = datetime.now(IST).replace(tzinfo=None, microsecond=0)
-        start, end, step = load_window(now)
+        start, end, step = load_window(now, kakashi)
         print(f"Badnawar PM {RUN_MODE}: [{start}, {end}) IST", flush=True)
 
         total_rows = 0
