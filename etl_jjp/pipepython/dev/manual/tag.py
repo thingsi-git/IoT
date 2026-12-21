@@ -197,9 +197,9 @@ def main():
             print("  [INFO] Wait for 30 seconnds to insert the data...")
             time.sleep(30)
             
-            # for chunk in chunked(rows, BATCH_SIZE):
-            #     print(f"  [INFO] Inserting chunk of {len(chunk)} rows...")
-            #     cent.insert_rows_jsonb(tbl, chunk)
+            for chunk in chunked(rows, BATCH_SIZE):
+                print(f"  [INFO] Inserting chunk of {len(chunk)} rows...")
+                cent.insert_rows_jsonb(tbl, chunk)
     
     except Exception as e:
         print(f"\n[FATAL ERROR]: {e}")
