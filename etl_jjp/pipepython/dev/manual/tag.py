@@ -118,9 +118,9 @@ class OpcDB:
 
     def fetch_table_data(self, table, last_ts=None):
         try:
-            last_ts = '2026-07-01 00:00:00'
+            last_ts = '2026-12-01 00:00:00'
             if last_ts:
-                query = f"SELECT * FROM {table} WHERE ts >= %s AND tagindex IN (8)"
+                query = f"SELECT * FROM {table} WHERE ts >= %s AND tagindex IN (148)"
                 print(f"  [INFO] {query}--> {last_ts}")
                 
                 self.cur.execute(query, (last_ts,))
@@ -166,7 +166,7 @@ def main():
     )
 
     # tables = ['runfloattable', 'energy_floattable', 'totalizer_floattable']
-    tables = ['totalizer_floattable']
+    tables = ['energy_floattable']
     print("[INFO] Available source tables:", tables)
     
     BATCH_SIZE = 5000
@@ -197,9 +197,9 @@ def main():
             print("  [INFO] Wait for 30 seconnds to insert the data...")
             time.sleep(30)
             
-            for chunk in chunked(rows, BATCH_SIZE):
-                print(f"  [INFO] Inserting chunk of {len(chunk)} rows...")
-                cent.insert_rows_jsonb(tbl, chunk)
+            # for chunk in chunked(rows, BATCH_SIZE):
+            #     print(f"  [INFO] Inserting chunk of {len(chunk)} rows...")
+            #     cent.insert_rows_jsonb(tbl, chunk)
     
     except Exception as e:
         print(f"\n[FATAL ERROR]: {e}")

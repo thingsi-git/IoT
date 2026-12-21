@@ -16,8 +16,8 @@ def get_proc_name(table: str) -> str:
 PROC_NAME: Dict[str, Optional[str]] = {
     # "batchqtytable1":            "sp_upsert_batchqtytable1",
     # "runfloattable":             "sp_upsert_runfloattable",
-    # "energy_floattable":         "sp_upsert_energy_floattable",
-    "totalizer_floattable":      "sp_upsert_totalizer_floattable",
+    "energy_floattable":         "sp_upsert_energy_floattable",
+    # "totalizer_floattable":      "sp_upsert_totalizer_floattable",
     # "runtagtable":               "sp_insert_runtagtable",
     # "energy_tagtable":           "sp_insert_energy_tagtable",
     # "totalizer_tagtable":        "sp_insert_totalizer_tagtable",
@@ -41,15 +41,15 @@ TABLE_SCHEMA = {
     # "energy_tagtable": [
     #     "tagname", "tagindex", "tagtype", "tagdatatype"
     # ],
-    # "energy_floattable": [
-    #     "ts", "millitm", "tagindex", "val", "status","marker"
-    # ]
+    "energy_floattable": [
+        "ts", "millitm", "tagindex", "val", "status","marker"
+    ]
     # "totalizer_tagtable": [
     #     "tagname", "tagindex", "tagtype", "tagdatatype"
     # ],
-    "totalizer_floattable": [
-        "ts", "millitm", "tagindex", "val", "status","marker"
-    ],
+    # "totalizer_floattable": [
+    #     "ts", "millitm", "tagindex", "val", "status","marker"
+    # ],
     # "packingtable": [
     #     "ts", "machinename", "bagno", "targetweight", "cumulativeweight", "recipename", "actualweight",
     # ]
