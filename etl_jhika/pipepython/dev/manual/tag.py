@@ -129,10 +129,10 @@ class OpcDB:
 
 
     def fetch_table_data(self, table, last_ts=None):
-        last_ts = "2026-01-01 00:00:00"
+        last_ts = "2026-12-17 00:00:00"
         try:
             if last_ts:
-                query = f"SELECT * FROM {table} WHERE ts > %s AND tagindex IN (2)"
+                query = f"SELECT * FROM {table} WHERE ts > %s AND tagindex IN (344,374)"
                 self.cur.execute(query, (last_ts,))
             else:
                 print(f"[INFO] No last timestamp found for table {table}. Fetching all data.")
@@ -183,9 +183,9 @@ def main():
                     print(f"  [ETL] No new rows for {tbl}")
                     continue
 
-                for chunk in chunked(rows, BATCH_SIZE):
-                    print(f"    [ETL] Inserting chunk of {len(chunk)} rows...")
-                    cent.insert_rows_jsonb(tbl, chunk)
+                # for chunk in chunked(rows, BATCH_SIZE):
+                #     print(f"    [ETL] Inserting chunk of {len(chunk)} rows...")
+                #     cent.insert_rows_jsonb(tbl, chunk)
                     
         except Exception as e:
             print(f"[ERROR {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Error is:", e)

@@ -21,8 +21,8 @@ PROC_NAME: Dict[str, Optional[str]] = {
     # "batchqty_sb2t": "sp_upsert_batchqty_sb2t",
     # "batchqty_sb6t": "sp_upsert_batchqty_sb6t",
     # "tagtable":"sp_insert_tagtable",
-    "run_floattable":"sp_upsert_run_floattable"
-    # "float_table":"sp_upsert_float_table"
+    # "run_floattable":"sp_upsert_run_floattable"
+    "float_table":"sp_upsert_float_table"
     # "run_tagtable":"sp_insert_run_tagtable",
     # "packing_datatable": "sp_insert_packing_datatable",
     # "down_time_details": "sp_upsert_down_time_details"
@@ -51,12 +51,12 @@ TABLE_SCHEMA = {
     # "tagtable": [
     #     "tagname", "tagindex", "tagtype", "tagdatatype"
     # ],
-    "run_floattable": [
-        "ts", "millitm", "tagindex", "val", "status","marker"
-    ]
-    # "float_table": [
+    # "run_floattable": [
     #     "ts", "millitm", "tagindex", "val", "status","marker"
     # ]
+    "float_table": [
+        "ts", "millitm", "tagindex", "val", "status","marker"
+    ]
     # "run_tagtable": [
     #     "tagname", "tagindex", "tagtype", "tagdatatype"
     # ],
