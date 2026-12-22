@@ -109,15 +109,9 @@ class OpcDB:
 
     def fetch_table_data(self, table, last_ts=None):
         try:
-            last_ts = '2026-06-01 00:00:00'
+            last_ts = '2026-12-15 00:00:00'
             if last_ts:
-                query = f"""SELECT * FROM {table} WHERE ts >= %s AND tagindex IN (39,42,45,51,57,60,63,108,111,114,120,126,66,69,48,36,33,1,2,4,5,7,8,10,11,13,14,16,17,19,20,22,23,25,26,139,140,
-                 31,32,34,35,37,38,40,41,43,44,46,47,49,50,52,53,58,59,61,
-                 62,64,65,67,68,70,71,73,74,76,77,79,80,82,83,85,86,88,89,
-                 91,92,94,95,97,98,100,101,103,104,106,107,109,110,112,113,
-                 115,116,118,119,121,122,124,125,127,128,130,131,133,134,136,
-                 137,155,156,0,3,6,9,12,15,18,21,24,138,30,72,75,78,81,84,87,90,
-                 93,96,99,102,105,117,123,129,132,135,154)"""
+                query = f"""SELECT * FROM {table} WHERE ts >= %s AND tagindex = 157"""
                 print(f"  [INFO] {query}--> {last_ts}")
                 self.cur.execute(query, (last_ts,))
             else:
@@ -184,9 +178,9 @@ def main():
             print("  [INFO] Wait for 30 seconds to start insert data...")
             time.sleep(30)
             
-            for chunk in chunked(rows, BATCH_SIZE):
-                print(f"  [INFO] Inserting chunk of {len(chunk)} rows...")
-                cent.insert_rows_jsonb(tbl, chunk)
+            # for chunk in chunked(rows, BATCH_SIZE):
+            #     print(f"  [INFO] Inserting chunk of {len(chunk)} rows...")
+            #     cent.insert_rows_jsonb(tbl, chunk)
                 
     except Exception as e:
         print(f"[ERROR {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Error is:", e)
