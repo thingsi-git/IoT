@@ -84,23 +84,34 @@ class CentralDB:
             return None
 
     def delete_table_data(self, tbl, tmstmp):
-        try:
-            query = f"DELETE FROM {tbl} WHERE ts >= %s;"
-            self.cur.execute(query, (tmstmp,))
-            deleted_rows = self.cur.rowcount
-
-            print(
-                f"  [INFO] Deleted {deleted_rows} rows from "
-                f"public.{tbl} where ts >= {tmstmp}"
-            )
-
-            return deleted_rows
-
-        except psycopg2.Error as e:
-            print(
-                f"  [DB ERROR {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]: "
-                f"Failed deleting packing_table2 data: {e}"
-            )
+            try:
+                timestamp_column = (
+                    "batchstarttime"
+                    if tbl == "batchqtytable1"
+                    else "ts"
+                )
+    
+                query = f"""
+                    WITH deleted AS (
+                        DELETE FROM {tbl}
+                        WHERE {timestamp_column} >= %s
+                        RETURNING {timestamp_column}
+                    )
+                    SELECT
+                        COUNT(*),
+                        MIN({timestamp_column}),
+                        MAX({timestamp_column})
+                    FROM deleted;
+                """
+    
+                self.cur.execute(query, (tmstmp,))
+                deleted_rows, min_ts, max_ts = self.cur.fetchone()
+    
+                return deleted_rows
+    
+            except psycopg2.Error as e:
+                print(f"  [DB ERROR] Failed deleting {tbl}: {e}")
+                raise
 
     def insert_rows_jsonb(self, table, rows):
         try:
@@ -205,29 +216,33 @@ def main():
     ERROR_THRESHOLD = 2
 
     print(f"\n[INFO {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]: Starting ETL cycle...")
-    
+
     try:
         cent.connect()
         opc.connect()
         error_count = 0  # Reset error count at the start of each cycle
-        
+
         for tbl in tables:
             print(f"\n[INFO] Processing table: {tbl}")
-            
+
             last_ts = cent.get_last_timestamp(tbl)
             print(f"  [INFO] Last timestamp for table: {tbl} is {last_ts}")
-            
+
             rows = opc.fetch_table_data(tbl, last_ts)
             print(f"  [INFO] Got {len(rows)} rows from SQL Server for {tbl}")
-            
+
             if not rows:
                 print(f"  [INFO] No new rows for {tbl}")
                 continue
-            
-            if tbl == 'packingtable':
-                last_ts_4 = last_ts - timedelta(hours=4)
+
+            if tbl in ('batchqtytable1', 'packing_table2') and last_ts:
+
+                last_ts_4 = last_ts - (
+                    timedelta(days=5) if tbl == "batchqtytable1" else timedelta(hours=4)
+                )
+
                 cent.delete_table_data(tbl, last_ts_4)
-            
+
             for chunk in chunked(rows, BATCH_SIZE):
                 print(f"  [INFO] Inserting chunk of {len(chunk)} rows...")
                 cent.insert_rows_jsonb(tbl, chunk)
@@ -247,4 +262,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
