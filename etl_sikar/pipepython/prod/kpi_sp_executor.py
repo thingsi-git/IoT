@@ -1,4 +1,3 @@
-
 import os
 import sys
 import logging
@@ -6,13 +5,12 @@ from datetime import datetime
 
 import psycopg2
 
-
 # =========================================================
 # DATABASE CONFIG
 # =========================================================
 
 DB_CONFIG = {
-    "host": "172.16.0.186",
+    "host": "127.0.0.1",
     "port": 5432,
     "database": "ibg_sikar",
     "user": "postgres",
@@ -28,14 +26,15 @@ DB_CONFIG = {
 # =========================================================
 
 STORED_PROCEDURES = [
-
     "CALL public.sp_refresh_gd_sikar_kpi_hourly();",
     "CALL public.sp_refresh_gd_sikar_energy_hourly();",
     "CALL public.sp_refresh_gd_sikar_steam_hourly();",
     "CALL public.sp_refresh_gd_sikar_electricity_hourly();",
     "CALL public.sp_refresh_gd_sikar_bagging_trend_hourly();",
     "CALL public.sp_refresh_gd_sikar_pm_trend_hourly();",
-    "CALL public.sp_refresh_gd_sikar_runhour_hourly();"
+    "CALL public.sp_refresh_gd_sikar_runhour_hourly();",
+    "CALL public.sp_refresh_gd_sikar_machine_downtime();",
+    "CALL public.sp_sikar_auto_zero_state_board_readings();"
 ]
 
 
@@ -47,10 +46,7 @@ LOG_DIR = "/home/plcadmin/etl_sikar/pipepython/logs"
 
 os.makedirs(LOG_DIR, exist_ok=True)
 
-LOG_FILE = os.path.join(
-    LOG_DIR,
-    "kpi_sp_executor.log"
-)
+LOG_FILE = os.path.join(LOG_DIR, "kpi_sp_executor.log")
 
 logging.basicConfig(
     level=logging.INFO,
@@ -67,6 +63,7 @@ logger = logging.getLogger(__name__)
 # =========================================================
 # EXECUTE ONE STORED PROCEDURE
 # =========================================================
+
 
 def execute_sp(conn, sp_query):
 
@@ -87,11 +84,7 @@ def execute_sp(conn, sp_query):
 
         duration = (end_time - start_time).total_seconds()
 
-        logger.info(
-            "SUCCESS: %s | Duration: %.2f sec",
-            sp_query,
-            duration
-        )
+        logger.info("SUCCESS: %s | Duration: %.2f sec", sp_query, duration)
 
         return True
 
@@ -117,6 +110,7 @@ def execute_sp(conn, sp_query):
 # MAIN EXECUTOR
 # =========================================================
 
+
 def main():
 
     overall_start = datetime.now()
@@ -125,7 +119,6 @@ def main():
     logger.info("SP EXECUTOR STARTED")
     logger.info("Total procedures: %d", len(STORED_PROCEDURES))
     logger.info("==================================================")
-
 
     conn = None
 
@@ -142,33 +135,24 @@ def main():
 
         logger.info("Database connection successful")
 
-
         # -------------------------------------------------
         # EXECUTE PROCEDURES ONE BY ONE
         # -------------------------------------------------
 
         for sp_query in STORED_PROCEDURES:
 
-            success = execute_sp(
-                conn,
-                sp_query
-            )
+            success = execute_sp(conn, sp_query)
 
             if success:
                 successful.append(sp_query)
             else:
                 failed.append(sp_query)
 
-
     except Exception as error:
 
-        logger.exception(
-            "Database connection / executor failure: %s",
-            error
-        )
+        logger.exception("Database connection / executor failure: %s", error)
 
         return 1
-
 
     finally:
 
@@ -177,17 +161,11 @@ def main():
             try:
                 conn.close()
 
-                logger.info(
-                    "Database connection closed"
-                )
+                logger.info("Database connection closed")
 
             except Exception as error:
 
-                logger.error(
-                    "Error closing connection: %s",
-                    error
-                )
-
+                logger.error("Error closing connection: %s", error)
 
     # =====================================================
     # SUMMARY
@@ -195,17 +173,13 @@ def main():
 
     overall_end = datetime.now()
 
-    duration = (
-        overall_end - overall_start
-    ).total_seconds()
-
+    duration = (overall_end - overall_start).total_seconds()
 
     logger.info("==================================================")
     logger.info("SP EXECUTOR COMPLETED")
     logger.info("Successful: %d", len(successful))
     logger.info("Failed: %d", len(failed))
     logger.info("Total duration: %.2f sec", duration)
-
 
     if successful:
 
@@ -214,7 +188,6 @@ def main():
         for sp in successful:
             logger.info("  OK -> %s", sp)
 
-
     if failed:
 
         logger.error("Failed procedures:")
@@ -222,9 +195,7 @@ def main():
         for sp in failed:
             logger.error("  FAILED -> %s", sp)
 
-
     logger.info("==================================================")
-
 
     # Return non-zero if any SP failed
     if failed:
