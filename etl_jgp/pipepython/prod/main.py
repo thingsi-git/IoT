@@ -170,7 +170,11 @@ class OpcDB:
             }
             
             if last_ts:
-                last_ts_4 = last_ts - timedelta(hours=4)
+                last_ts_4 = last_ts - (
+                    timedelta(days=5)
+                    if table == "batchqtytable1"
+                    else timedelta(hours=4)
+                )
                 
                 if table == 'batchqtytable1':
                     query = f"SELECT * FROM {table} WHERE batchstarttime > %s"
