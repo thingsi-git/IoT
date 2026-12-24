@@ -1099,4 +1099,4 @@ def n352_rev_posting():
    
 
     if __name__ == "__main__":
-        main()
+        n352_rev_posting()
