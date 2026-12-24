@@ -1093,10 +1093,10 @@ class DynamicJsonAPI:
                 dbase.close()
     
 
-def main():
+def n416_rev_posting():
     api = DynamicJsonAPI()
     api.get_batch_data()
    
 
     if __name__ == "__main__":
-        main()
+        n416_rev_posting()

@@ -1093,7 +1093,7 @@ class DynamicJsonAPI:
                 dbase.close()
     
 
-def main():
+def n352_rev_posting():
     api = DynamicJsonAPI()
     api.get_batch_data()
    
