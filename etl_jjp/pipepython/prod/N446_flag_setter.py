@@ -7,11 +7,12 @@ from urllib.parse import quote_plus
 from sqlalchemy import create_engine, text
 
 class BatchFlagSetter:
-    def __init__(self, engine):
-        self.engine = engine
-        self.metadata = MetaData()
-        self.batch_table = Table("batchqtytable1", self.metadata, autoload_with=self.engine)
-        self.recipe_table = Table("recipe_batch_info", self.metadata, autoload_with=self.engine)
+    def __init__(self, engine, src_table):
+            self.engine = engine
+            self.src_table = src_table
+            self.metadata = MetaData()
+            self.batch_table = Table(src_table, self.metadata, autoload_with=self.engine)
+            self.recipe_table = Table("recipe_batch_info", self.metadata, autoload_with=self.engine)
 
     def check_already_ten_batches_done(self, conn, current_batch_no):
         # print(f"Current Batch: {current_batch_no}")
@@ -119,124 +120,76 @@ class BatchFlagSetter:
             if 'engine' in locals():
                 engine.dispose()
 
-    def get_latest_timestamp_from_opc(self):
-        try:
-            host = "192.168.40.229"
-            port = 5432
-            database = "ibg_jjp"
-            user = "postgres"
-            password = quote_plus("Nmnv@12021977")
-
-            engine = create_engine(
-                f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{database}"
-            )
- 
-            query = text(f"""
-                SELECT MAX(batchstarttime) FROM batchqtytable1 WHERE batchstarttime IS NOT NULL;
-            """)
-
-            # print(query)
-
-            with engine.connect() as conn:
-                result = conn.execute(
-                    query
-                ).scalar()
-            
-            if result is None:
-                print(f"  [INFO] Latest TimeStamp Not Found in OPC.")
-                return None
-            
-            return result
-            
-        except Exception as e:
-            print(f"  [ERROR] Error: {e}")
-            return None
-
-        finally:
-            if 'engine' in locals():
-                engine.dispose()
-
     def update_flags(self):
-        with self.engine.begin() as conn:
-            
-            # Step 1: Load all batches with flag 0
-            query = select(self.batch_table).where(self.batch_table.c.t_flag == 0).order_by(self.batch_table.c.batchno.asc())
-            df = pd.read_sql(query, conn)
-            if df.empty:
-                print("  [INFO] No pending batches to process!! Exiting the flag setter...")
-                return
-
-            # Group by batch
-            batch_groups = df.groupby('batchno')
-            to_update_flags = []
-
-            for batch_no, batch_rows in batch_groups:
-                print(f"  \n[INFO] Batch No: {batch_no}, RNmae: {batch_rows["recipe"].iloc[0]}, Total Items: {len(batch_rows)}, Total Qty: {batch_rows["val"].sum()}, Calculated Qty: {batch_rows["val"].sum() * 0.995}")
-                
-                t_items, t_qty = self.get_recipe_itachi_total_items_total_qty(batch_rows["recipe"].iloc[0])
-                print(f"  [INFO] Total Items in the Formula: {t_items} & Total Qty: {t_qty}")
-                
-                # Condition 1: Recipe not found
-                if t_items == 0:
-                    print("  [INFO] Recipe not found. Checking whether 10 newer batches have completed...")
-
-                    if self.check_already_ten_batches_done(conn, batch_no) >= 10:
-                        print("  [INFO] Updating because 10 newer batches have already completed.")
-                        to_update_flags.append(batch_no)
+            print("[INFO] Starting flag update process...")
+            with self.engine.begin() as conn:
+    
+                # Step 1: Load all batches with flag 0
+                query = select(self.batch_table).where(self.batch_table.c.t_flag == 0).order_by(self.batch_table.c.batchno.asc())
+                df = pd.read_sql(query, conn)
+                if df.empty:
+                    print("  [INFO] No pending batches to process!! Exiting the flag setter...")
+                    return
+    
+                # Group by batch
+                batch_groups = df.groupby('batchno')
+                to_update_flags = []
+    
+                for batch_no, batch_rows in batch_groups:
+                    print(f"  \n[INFO] Batch No: {batch_no}, RNmae: {batch_rows['recipe'].iloc[0]}, Total Items: {len(batch_rows)}, Total Qty: {batch_rows['val'].sum()}, Calculated Qty: {batch_rows['val'].sum() * 0.995}")
+    
+                    t_items, t_qty = self.get_recipe_itachi_total_items_total_qty(batch_rows["recipe"].iloc[0])
+                    print(f"  [INFO] Total Items in the Formula: {t_items} & Total Qty: {t_qty}")
+    
+                    # Condition 1: Recipe not found
+                    if t_items == 0:
+                        print("  [INFO] Recipe not found. Checking whether 10 newer batches have completed...")
+    
+                        if self.check_already_ten_batches_done(conn, batch_no) >= 10:
+                            print("  [INFO] Updating because 10 newer batches have already completed.")
+                            to_update_flags.append(batch_no)
+                            continue
+    
+                        elif self.check_batch_time_difference(conn, batch_no):
+                            print("  [WARNING] Time difference of MAX(Batchstarttime) & MAX(Updated_on) for more than 5 hours & Updating the record.")
+                            to_update_flags.append(batch_no)
+                            continue
+    
+                        else:
+                            print(f"  [INFO] Holding batch '{batch_no}'. Status has not convert yet, Next batches are continue...")
+                            continue
+    
+                    # Condition 2: Material count mismatch
+                    if len(batch_rows) < t_items:
+                        print("  [INFO] Material count is less than expected.")
+                        print(f"  [INFO {datetime.now()}] Holding batch '{batch_no}'. Status has not convert yet, Next batches are continue...")
                         continue
-
-                    elif self.check_batch_time_difference(conn, batch_no):
-                        print("  [WARNING] Time difference of MAX(Batchstarttime) & MAX(Updated_on) for more than 2 hours & Updating the record.")
+    
+                    # Condition 3: All materials have ts
+                    if len(batch_rows) == t_items and batch_rows['ts'].notnull().all():
+                        print("  [INFO] Updating the record because all TS values are present.")
                         to_update_flags.append(batch_no)
                         continue
                     
+                    # Condition 4: We have max materials and will compare batchqty
+                    elif batch_rows["val"].sum() >= t_qty * 0.995:  # 0.5% tolerance
+                            print("  [INFO] Updating the Record at current batch items & batchqty is grater than equal to recipe batchqty...")
+                            to_update_flags.append(batch_no)
+                            continue
+    
+                    # elif self.check_already_ten_batches_done(conn, batch_no) >= 10:
+                    #         print("  [INFO] Updating already ten batches has done after fail condition 1, 2, 3 & 4.")
+                    #         to_update_flags.append(batch_no)
+                    #         continue
+    
+                    # elif self.check_batch_time_difference(conn, batch_no):
+                    #         print("  [WARNING] Time difference of MAX(Batchstarttime) & MAX(Updated_on) for more than 5 hours & Updating the record.")
+                    #         to_update_flags.append(batch_no)
+                    #         continue
+    
                     else:
-                        print(f"  [INFO] Holding batch '{batch_no}'. Waiting for 10 newer batches.")
-                        break
-
-                # Condition 2: Material count mismatch
-                if len(batch_rows) < t_items:
-                    print("  [INFO] Material count is less than expected.")
-
-                    if self.check_already_ten_batches_done(conn, batch_no) >= 10:
-                        print("  [INFO] Updating because 10 newer batches have already completed.")
-                        to_update_flags.append(batch_no)
+                        print(f"  [INFO] This batch '{batch_no}' status has not convert yet, Next batches are continue...")
                         continue
-
-                    elif self.check_batch_time_difference(conn, batch_no):
-                        print("  [WARNING] Time difference of MAX(Batchstarttime) & MAX(Updated_on) for more than 2 hours & Updating the record.")
-                        to_update_flags.append(batch_no)
-                        continue
-                    
-                    else:
-                        print(f"  [INFO] Holding batch '{batch_no}'. Waiting for remaining materials.")
-                        break
-
-                # Condition 3: All materials have ts
-                if batch_rows['ts'].notnull().all():
-                    print("  [INFO] Updating the record because all TS values are present.")
-                    to_update_flags.append(batch_no)
-                    continue
-                
-                # Condition 4: We have max materials and will compare batchqty 
-                elif batch_rows["val"].sum() >= t_qty * 0.995:  # 0.5% tolerance
-                        print("  [INFO] Updating the Record at current batch items & batchqty is graterthan equal to recipe batchqty...")
-                        to_update_flags.append(batch_no)
-                        continue
-                
-                elif self.check_already_ten_batches_done(conn, batch_no) >= 10:
-                        print("  [INFO] Updating already ten batches has done after fail condition 1, 2, 3 & 4.")
-                        to_update_flags.append(batch_no)
-                        continue
-                
-                elif self.check_batch_time_difference(conn, batch_no):
-                        print("  [WARNING] Time difference of MAX(Batchstarttime) & MAX(Updated_on) for more than 2 hours & Updating the record.")
-                        to_update_flags.append(batch_no)
-                        continue
-
-                else:
-                    print(f"  [INFO] This batch '{batch_no}' status has not convert yet, Next batches are holding...")
-                    break
 
             # Step 5: Update the flag to 1 for eligible batches
             if to_update_flags:
