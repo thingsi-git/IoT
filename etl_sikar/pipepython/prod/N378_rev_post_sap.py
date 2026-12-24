@@ -1186,7 +1186,7 @@ class DynamicJsonAPI:
 def n378_reverse_posting():
     api = DynamicJsonAPI()
     print("\n***************************************************** Initiating SIKAR - N378 Reverse Posting... *****************************************************")
-    api.get_records_to_process()
+    api.get_batch_data()
 
 
 if __name__ == "__main__":
