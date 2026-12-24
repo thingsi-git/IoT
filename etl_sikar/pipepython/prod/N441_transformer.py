@@ -59,7 +59,7 @@ class Transformer:
         result = merged[dest_cols]
         return result
 
-    def load_to_db(self, df, dest_table):
+    def load_to_db(self, df, src_table, dest_table):
         """
         Upsert transformed batches into the destination table and mark every
         source row of those batches as processed (t_flag = 1).
@@ -81,7 +81,7 @@ class Transformer:
 
             metadata = MetaData()
             destination = Table(dest_table, metadata, autoload_with=self.engine)
-            source = Table("batchqtytable1", metadata, autoload_with=self.engine)
+            source = Table(src_table, metadata, autoload_with=self.engine)
 
             data = df.to_dict(orient="records")
             stmt = insert(destination).values(data)
