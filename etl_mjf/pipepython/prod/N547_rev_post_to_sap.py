@@ -31,15 +31,9 @@ zplc_rev_posting_url = "http://ibgsaps4prd.abisexport.com:8001/sap/opu/odata/SAP
 
 username = "IBGEFFORT"
 password = "iBgPLC@cs25"
-DEFAULT_DATE = "2026-01-01 00:00:00"
 
-sender_email = 'noreply.plc@ibgroup.co.in'
-receiver_email1 = 'mneehar@gmail.com'
-receiver_email2 = 'naresh.dewangan@ibgroup.co.in'
-receiver_email3 = 'ankit.tiwary@thingsi.in'
-subject = 'Reverse Posting from Scada to SAP'
-message_body = ""
-password1 = 'bcl8vw$j'
+PLANT_NAME = "N547"
+BZ_TBL = "mjf_bz_batchqty_table1"
 
 TABLE_SCHEMA = {
     "mjf_bz_batchqty_table1": [
@@ -76,6 +70,7 @@ class Database:
             )
             self.cursor = self.connection.cursor(cursor_factory=extras.DictCursor)
             print("  [DB-INFO] Database connection established.")
+        
         except psycopg2.Error as e:
             print(f"  [DB-ERROR] Error connecting to database: {e}")
 
@@ -87,7 +82,7 @@ class Database:
         print("  [DB-INFO] Database connection closed.")
 
     def execute_query(self, query, params=None):
-        """Execute a query (SELECT, INSERT, UPDATE, DELETE)"""
+        """Execute a query (SELECT, INSERT, UPDATE, DELETE)""" 
         try:
             self.cursor.execute(query, params)
             if query.strip().upper().startswith("SELECT"):
@@ -95,6 +90,7 @@ class Database:
             else:
                 self.connection.commit()  # Commit for INSERT, UPDATE, DELETE
                 return self.cursor.rowcount  # Return affected rows count
+        
         except psycopg2.Error as e:
             self.connection.rollback()
             print(f"  [DB-ERROR] Error executing query: {e}")
@@ -102,6 +98,7 @@ class Database:
 
     def execute_query2(self, query, params=None):
         """Execute a query and return results for SELECT or CTEs, else commit."""
+        
         try:
             self.cursor.execute(query, params)
             first_word = query.lstrip().split()[0].upper()
@@ -110,6 +107,7 @@ class Database:
             else:
                 self.connection.commit()
                 return self.cursor.rowcount
+        
         except psycopg2.Error as e:
             self.connection.rollback()
             print(f"  [DB-ERROR] Error executing query: {e}")
@@ -117,16 +115,14 @@ class Database:
 
     def execute_stored_procedure(self, proc_name, params=None):
         """Execute a stored procedure with optional parameters"""
+        
         if not self.cursor or not self.connection:
             print("  [DB-INFO] Database connection not established")
             return False
         
         try:
-            # Construct the CALL statement with the appropriate number of parameters
             placeholders = ','.join(['%s'] * len(params)) if params else ''
             call_statement = f"CALL {proc_name}({placeholders})"
-            
-            # Execute the procedure using execute() instead of callproc()
             self.cursor.execute(call_statement, params)
             self.connection.commit()
             print(f"  [DB-INFO] Successfully executed procedure {proc_name}")
@@ -199,249 +195,140 @@ class ItachiDB:
         print("  [DB-INFO] Recipe Database connection closed.")
 
     def execute_query(self, query, params=None):
-        """Execute a query (SELECT, INSERT, UPDATE, DELETE)"""
-        try:
-            self.cursor.execute(query, params)
-            if query.strip().upper().startswith("SELECT"):
-                return self.cursor.fetchall()  # Return results for SELECT
-            else:
-                self.connection.commit()  # Commit for INSERT, UPDATE, DELETE
-                return self.cursor.rowcount  # Return affected rows count
-        except psycopg2.Error as e:
-            self.connection.rollback()
-            print(f"  [DB-ERROR] Error executing query: {e}")
-            raise
+            try:
+                self.cursor.execute(query, params)
+                if query.strip().upper().startswith("SELECT"):
+                    return self.cursor.fetchall()
+                else:
+                    self.connection.commit()
+                    return self.cursor.rowcount
+            except psycopg2.Error as e:
+                self.connection.rollback()
+                print(f"Error executing Itachi query: {e}")
+                raise
 
 
 class DynamicJsonAPI:
     
     def __init__(self):
         print(
-                "\n****************************** "
+                "****************************** "
                 "Initiating Muzaffarpur Poultry Feed-N547 reverse posting " 
                 "****************************** "
             )
 
-    def get_last_posted_batch(self, plant_name, tbl):
-        print(f"  [INFO] Getting the last posted batch for the Plant:- '{plant_name}' & Table:- {tbl}")
-        
-        try:
-            dbase = Database()
-            dbase.connect()          
-            
-            query = f"SELECT batch_number from {tbl} where plant_name ='{plant_name}' order by batch_number desc limit 1;"
-            result = dbase.execute_query(query)
-            
-            if result:
-                last_batch = result[0][0]                 
-                print("  [DEBUG] Last Posted Batch:", last_batch )
-                return last_batch
-            
-            else:
-                print("  [DEBUG] No records found in the reverse post table. Quiting...")
-                return "1970-01-01 00:00:00"
-        
-        except Exception as e:
-            print("  [CRITICAL] Exception while getting the last posted batch:", e)
-            email.send_email(filename=curr_file_path, message='[ERROR] In Get Last Posted batch Method:- \n' + str(e), table_name='mjf_reverse_posting_sap')
-            return "1970-01-01 00:00:00"
-
-        finally:
-            dbase.close()
-
-    def get_batch_data(self, last_posted_batch, tbl):
-
-        try:
-            dbase = Database()
-            dbase.connect()
-            
-            print(f"  [INFO] Getting batch data after the batch: {last_posted_batch}")
-            regex = "~[0-9]{4}([0-9]{3})"
-            
-            # --- Build columns and query dynamically from schema ---
-            columns = TABLE_SCHEMA.get(tbl)
-            if not columns:
-                print(f"  [ERROR] No schema found for table '{tbl}'.")
-                return
-
-            select_cols = ', '.join(columns)
-            
-            query = f"""
-                SELECT {select_cols}
-                    FROM {tbl}
-                    WHERE batch_no > '{last_posted_batch}'
-                        AND SUBSTRING(recipe_name FROM '{regex}') = '547';
-            """
-
-            # query = f"""
-            #         SELECT {select_cols}
-            #         FROM {tbl}
-            #         WHERE batch_no IN (40944,40945,40946,40947,40948,40949,40950)
-            #         AND SUBSTRING(recipe_name FROM '{regex}') = '547';
-            #  """
-            # print(f"  [DEBUG] Executing query: {query}")
-
-            result = dbase.execute_query(query)
-            print(f"  [INFO] Retrieved {len(result) if result else 0} batch records. Sending for processing..")
-            
-            if result:
-                for row in result:
-                    plc_dict = self.process_batch_row(tbl, row)
-                    # print(f"  [DEBUG] PLC Dict: {plc_dict}")
-                    sap_dict = self.process_json_recipe(plc_dict)
-                    # print(f"  [DEBUG] SAP Dict: {sap_dict}")
-                                        
-                    if not plc_dict or not sap_dict:
-                        print("  [WARNING] Either plc_dict or sap_dict is empty. Skipping reverse posting...")
-                    
-                    if not sap_dict:
-                        sap_dict = {}
-
-                    sap_dict = self.propagate_virtual_bin_details(sap_dict)
-
-                    self.call_api(plc_dict, sap_dict)
-            else:
-                print("  [WARNING] No batch data found for the given date and time...")
-
-        except Exception as e:
-            print(f"  [ERROR] Error occurred while getting batch data: {str(e)}")
-            email.send_email(filename=curr_file_path, message='[ERROR] In Get Batch Data Method:- \n' + str(e), table_name=tbl)
-        
-        finally:
-            dbase.close()
-
-    def process_batch_row(self, tbl, row):
-        print("  [INFO] Processing batch data...")
-        columns = TABLE_SCHEMA.get(tbl)
-        # Creating a dictionary by mapping column names to their corresponding values
-        plc_dict = {columns[i]: row[i] for i in range(len(columns))}
-        return plc_dict
-
-    def process_json_recipe(self, plc_dict):
-        print("  [INFO]: Fetching recipe json...")
-        
-        try:
-            # Extract the recipe_name from the input dictionary
-            recipe_name = plc_dict.get("recipe_name")
-            if not recipe_name:
-                print("  [WARNING] No recipe name found in the input dictionary...")
-                return None
-            recipe_name = recipe_name+"%"
-            
-            dbase = ItachiDB()                      
-            dbase.connect()
-            
-            # Construct the query dynamically
-            query = f"SELECT recipe FROM from_sap_string_recipe WHERE recipe_name like '{recipe_name}';" 
-            # print(f"  [DEBUG] Executing query: {query}")
-            
-            result = dbase.execute_query(query)
-            if result:
-                json_string = result[0][0]
-                print(f"  [INFO]: Retrieved JSON string for recipe '{recipe_name}'")
-                
-                # Convert JSON string to dictionary
-                try:
-                    sap_dict = json.loads(json_string)
-                    print(f"  [INFO]: Converted JSON string to dictionary...")
-                    return sap_dict
-                
-                except json.JSONDecodeError as e:
-                    print(f"  [ERROR]: Error decoding JSON for recipe '{recipe_name}': {str(e)}")
-                    email.send_email(filename=curr_file_path, message='[ERROR] In Process Json Recipe Method:- \n' + str(e))
-                    return None
-            else:
-                print(f"  [WARNING]: No JSON recipe found for recipe name: {recipe_name}, returning empty dict")
-                return None
-                
-        except Exception as e:
-            print(f"  [ERROR]: Error while processing JSON recipe for recipe name '{recipe_name}': {str(e)}")
-            email.send_email(filename=curr_file_path, message='[ERROR] In Process Json Recipe Method:- \n' + str(e))
-            return None
-        
-        finally:
-            dbase.close()
-
-    def call_api(self, plc_dict, sap_dict):
-        
-        print("  [INFO] Calling reverse posting api...")        
-        ret_json = self.construct_json(plc_dict,sap_dict)
-        
-        headers = {
-            "X-Requested-With": "*",  # Use * as requested
-            "Content-Type": "application/json"
-        }
-        is_processing_required = 0
-        
-        response = requests.post(zplc_rev_posting_url, data=ret_json, headers=headers,auth=HTTPBasicAuth(username, password))
-        if response.status_code // 100 == 2:
-            print(f"  [INFO] API call successful with status code {response.status_code}")
-            
-            try:
-                response_data = response.json()  # Get the response as JSON
-                print("  [INFO] Response JSON:", json.dumps(response_data, indent=4))
-            
-            except ValueError:    
-                print("  [ERROR] Response is not a valid JSON")
-        
-        else:
-            print(f"  [ERROR] API call failed with status code {response.status_code}")
-            is_processing_required = 1
-            
-            try:
-                response_data = response.json()  # Attempt to get the error response as JSON
-                print("  [ERROR] Error Response JSON:", json.dumps(response_data, indent=4))
-            
-            except ValueError:
-                print("  [ERROR] Error response is not a valid JSON")
-                email.send_email(filename=curr_file_path, message='[ERROR] In Call Api Method:- \n' + str(response.status_code) + str(response.text))
-                return response.status_code, response.text
-        
-        # Now we will have to call an api to keep the record in reverse_posting_sap
-        plant_name = sap_dict.get("plant_code","N547")
-        date_time = plc_dict.get("ts", "")
-        processing_required = is_processing_required
-        batch_number =plc_dict.get("batch_no")
-        return_code = response.status_code
-        return_message = response.text
-        json_string = ret_json        
-        api_return_code =response.status_code
-        self.keep_record(plant_name,date_time,processing_required,batch_number,return_code,return_message,json_string,api_return_code)
-        print(f"  [INFO] Reverse posting done for batch number: {batch_number}")
+    def keep_record(
+        self,
+        plant_name,
+        date_time,
+        processing_required,
+        batch_number,
+        return_code,
+        return_message,
+        json_string,
+        api_return_code,
+    ):
+            print("\n[INFO] Book Keeping...")
     
+            dbase = None
+    
+            try:
+                dbase = Database()
+                dbase.connect()
+    
+                query = """
+                    INSERT INTO public.mjf_reverse_posting_sap(
+                        plant_name,
+                        date_time,
+                        processing_required,
+                        batch_number,
+                        return_code,
+                        return_message,
+                        json_string,
+                        api_return_code
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s);
+                """
+    
+                data = (
+                    plant_name,
+                    date_time,
+                    processing_required,
+                    batch_number,
+                    return_code,
+                    return_message,
+                    json_string,
+                    api_return_code,
+                )
+    
+                dbase.cursor.execute(query, data)
+                dbase.connection.commit()
+    
+                print("  [INFO] Data inserted successfully into mjf_reverse_posting_sap.")
+    
+            except Exception as e:
+                print(f"  [ERROR] Error inserting reverse posting record: {e}")
+                email.send_email(
+                    filename=curr_file_path,
+                    message="[ERROR] In Keep Record Method:- \n" + str(e),
+                )
+    
+            finally:
+                if dbase:
+                    dbase.close()
+
+    def change_flag(self, batch_no, ts):
+            print("\n[INFO] Changing Flag...")
+            try:
+                dbase = Database()
+                dbase.connect()
+                cursor = dbase.cursor
+                # Define the SQL query
+                sql = f"""
+                UPDATE {BZ_TBL}
+                SET r_flag = 1
+                WHERE batch_no = %s AND ts = %s;
+                """
+                # Prepare data
+                data = (batch_no, ts)
+                # Execute the query
+                cursor.execute(sql, data)
+                dbase.connection.commit()
+                print(f"  [INFO] Flag changed successfully for batch_no: {batch_no} and ts: {ts}")
+            except Exception as e:
+                print(f"  [ERROR] Error changing flag: {e}")
+                email.send_email(filename=curr_file_path, message='[ERROR] In Change Flag Method:- \n' + str(e))
+            finally:
+                # Close the cursor and connection
+                dbase.close()
+
     def construct_json(self, plc_dict, sap_dict):
         
-        print(f"  [INFO] Constructing JSON ...")
+        print("  [INFO] Constructing JSON ...")
         payload = []
         
         # Extract datetime and split it into date and time
         datetime_value = plc_dict.get("ts", "")
         if datetime_value:
-            
             try:
                 if isinstance(datetime_value, datetime):
                     datetime_value = datetime_value.strftime("%Y-%m-%d %H:%M:%S")
                 date_part, time_part = datetime_value.split(" ")
-            
             except ValueError:
-                print(f"  [ERROR] Invalid datetime format in plc_dict: {datetime_value}")
+                print(f"Invalid datetime format in plc_dict: {datetime_value}")
                 date_part, time_part = "", ""
-        
         else:
             date_part, time_part = "", ""
         
         recipe_name = plc_dict.get("recipe_name", "")
         if len(recipe_name) >= 8 and "~" in recipe_name:
-            
             try:
                 parts = recipe_name.split("~")[-1]
                 year = parts[:4]
                 doc_number = parts[4:]
-            
             except IndexError:
-                print(f"  [ERROR] Invalid recipe_name format in plc_dict: {recipe_name}")
+                print(f"Invalid recipe_name format in plc_dict: {recipe_name}")
                 year, doc_number = "", ""
-        
         else:
             year, doc_number = "", ""
 
@@ -473,6 +360,7 @@ class DynamicJsonAPI:
             "headerflag5": sap_dict.get("headerflag5",None),
             "items": []
         }
+
 
         # Add GROUP A1 BIN-1 & BIN-2 items to the "items" list [BIN1, BIN2]
         for i in range(1, 3):
@@ -672,7 +560,6 @@ class DynamicJsonAPI:
             bin_mat_no = sap_dict.get(f"a4_b01_{i}_mat")
             bin_mat_name = sap_dict.get(f"a4_b01_{i}_matname") or plc_dict.get(f"bin{i+6}_name")
             bin_mat_name2 = sap_dict.get(f"a4_b01_{i}_matname2")
-            # print(f"**********************************************************************  {bin_mat_name2}")
 
             if bin_mat_name2 and "DIR~" in bin_mat_name2:
                 bin_lockwt = sap_dict.get(f"a4_b01_{i}_tot")
@@ -761,10 +648,8 @@ class DynamicJsonAPI:
             bin_flag3 = sap_dict.get(f"bin{i+12}_flag3",None)
             bin_flag4 = sap_dict.get(f"bin{i+12}_flag4",None)
             bin_flag5 = sap_dict.get(f"bin{i+12}_flag5",None)
-            # print(f"In oil loop, bin_mat_name: {bin_mat_name}, bin_lockwt: {bin_lockwt}")
             
             if bin_mat_name and bin_lockwt:
-                # print(f"After IF condition, bin_mat_name: {bin_mat_name}, bin_lockwt: {bin_lockwt}")
                 json_item = {
                     "itemNo": i+12,
                     "itemMatnr": bin_mat_no,  # Creating a unique material number
@@ -909,6 +794,53 @@ class DynamicJsonAPI:
         }
         return json.dumps(final_json, indent=4)
 
+    def call_api(self, plc_dict, sap_dict):
+           
+           print("Calling reverse posting api...")        
+           ret_json = self.construct_json(plc_dict,sap_dict)
+           
+           headers = {
+               "X-Requested-With": "*",  # Use * as requested
+               "Content-Type": "application/json"
+           }
+           is_processing_required = 0
+           
+           response = requests.post(zplc_rev_posting_url, data=ret_json, headers=headers,auth=HTTPBasicAuth(username, password))
+           if response.status_code // 100 == 2:
+               print(f"API call successful with status code {response.status_code}")
+               
+               try:
+                   response_data = response.json()  # Get the response as JSON
+                   print("Response JSON:", json.dumps(response_data, indent=4))
+               
+               except ValueError:    
+                   print("Response is not a valid JSON")
+           
+           else:
+               print(f"API call failed with status code {response.status_code}")
+               is_processing_required = 1
+               
+               try:
+                   response_data = response.json()  # Attempt to get the error response as JSON
+                   print("Error Response JSON:", json.dumps(response_data, indent=4))
+               
+               except ValueError:
+                   print("Error response is not a valid JSON")
+                   email.send_email(filename=curr_file_path, message='[ERROR] In Call Api Method:- \n' + str(response.status_code) + str(response.text))
+                   return response.status_code, response.text
+           
+           # Now we will have to call an api to keep the record in reverse_posting_sap
+           plant_name = sap_dict.get("plant_code","N547")
+           date_time = plc_dict.get("ts", "")
+           processing_required = is_processing_required
+           batch_number =plc_dict.get("batch_no")
+           return_code = response.status_code
+           return_message = response.text
+           json_string = ret_json        
+           api_return_code =response.status_code
+           self.keep_record(plant_name,date_time,processing_required,batch_number,return_code,return_message,json_string,api_return_code)
+           print(f"*************************** Reverse posting done for batch number: {batch_number} **********************************")
+    
     def propagate_virtual_bin_details(self, data: dict) -> dict:
         
         if not isinstance(data, dict):
@@ -1044,74 +976,127 @@ class DynamicJsonAPI:
 
         return data
 
-    def keep_record(self,plant_name,date_time,processing_required,batch_number,return_code,return_message,json_string,api_return_code):
-        print("  [INFO] Write to reverse posting table...")        
+    def process_json_recipe(self, plc_dict):
+        print("  [INFO]: Fetching recipe json...")
         
         try:
-            dbase = Database()
-            dbase.connect()  
-            cursor = dbase.cursor
-            # Define the SQL query
-            sql = """
-            INSERT INTO public.mjf_reverse_posting_sap(
-                plant_name, date_time, processing_required, batch_number, 
-                return_code, return_message, json_string, api_return_code)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s);
-            """
-            # Prepare data
-            data = (
-                plant_name,
-                date_time,
-                processing_required,
-                batch_number,
-                return_code,
-                return_message,
-                json_string,
-                api_return_code
-            )
-            # Execute the query
-            cursor.execute(sql, data)
-            dbase.connection.commit()
-            print("  [INFO] Data inserted successfully into the table reverse_posting_sap...")
-        
+            # Extract the recipe_name from the input dictionary
+            recipe_name = plc_dict.get("recipe_name")
+            if not recipe_name:
+                print("  [WARNING] No recipe name found in the input dictionary...")
+                return None
+            recipe_name = recipe_name+"%"
+            
+            dbase = ItachiDB()                      
+            dbase.connect()
+            
+            # Construct the query dynamically
+            query = f"SELECT recipe FROM from_sap_string_recipe WHERE recipe_name like '{recipe_name}';"
+            
+            result = dbase.execute_query(query)
+            if result:
+                json_string = result[0][0]
+                print(f"  [INFO]: Retrieved JSON string for recipe '{recipe_name}'")
+                
+                # Convert JSON string to dictionary
+                try:
+                    sap_dict = json.loads(json_string)
+                    print(f"  [INFO]: Converted JSON string to dictionary...")
+                    return sap_dict
+                
+                except json.JSONDecodeError as e:
+                    print(f"  [ERROR]: Error decoding JSON for recipe '{recipe_name}': {str(e)}")
+                    email.send_email(filename=curr_file_path, message='[ERROR] In Process Json Recipe Method:- \n' + str(e))
+                    return None
+            else:
+                print(f"  [WARNING]: No JSON recipe found for recipe name: {recipe_name}, returning empty dict")
+                return None
+                
         except Exception as e:
-            print(f"  [ERROR] Error inserting data: {e}")
-            email.send_email(filename=curr_file_path, message='[ERROR] In Keep Record Method:- \n' + str(e))
-        
+            print(f"  [ERROR]: Error while processing JSON recipe for recipe name '{recipe_name}': {str(e)}")
+            email.send_email(filename=curr_file_path, message='[ERROR] In Process Json Recipe Method:- \n' + str(e))
+            return None
         finally:
-            # Close the cursor and connection
-            if cursor:
-                cursor.close()
-            if  dbase.connection:
-                 dbase.connection.close()
-            print("   Database connection closed successfully.")
-         
-    def execute_poultry_feed(self):
+            dbase.close()
 
-        plant_name = "N547"
-        rev_post_tbl='mjf_reverse_posting_sap'
-        batch_tbl='mjf_bz_batchqty_table1'
-        
-        lst_pstd_batch = self.get_last_posted_batch(plant_name, rev_post_tbl)
-        
-        if lst_pstd_batch == "1970-01-01 00:00:00":
-            print(f"  [INFO] No records found in {rev_post_tbl} for plant {plant_name}. Exiting.")
-            return 0
-        
-        self.get_batch_data(lst_pstd_batch, batch_tbl)
-        print("  [INFO] Nothing to Do Rev Post is Completed ")
-  
-    # first get the latest time entry for fish feed from the table 
-    def get_records_to_process(self):
-        ret = self.execute_poultry_feed()
-        return ret
+    def process_batch_row(self, tbl, row):
+            print("  [INFO] Processing batch data...")
+            columns = TABLE_SCHEMA.get(tbl)
+            
+            # Creating a dictionary by mapping column names to their corresponding values
+            plc_dict = {columns[i]: row[i] for i in range(len(columns))}
+    
+            return plc_dict
+
+    def get_batch_data(self):
+        dbase = None
+        print(f"\n[INFO] Getting Batch Data Where r_flag = 0 for the table:- {BZ_TBL}")
+        try:
+            dbase = Database()
+            dbase.connect()
+
+            columns = TABLE_SCHEMA.get(BZ_TBL)
+
+            if not columns:
+                print(f"  [ERROR] No schema found for table '{BZ_TBL}'.")
+                return
+
+            select_cols = ", ".join(columns)
+
+            query = f"""
+                SELECT {select_cols}
+                FROM {BZ_TBL}
+                WHERE r_flag = 0
+                ORDER BY batch_no;
+            """
+
+            result = dbase.execute_query(query)
+
+            print(f"  [INFO] Retrieved {len(result) if result else 0} batch records.")
+
+            # exit(0)
+
+            if not result:
+                print("  [WARNING] No batch data found for the given date and time.")
+                return
+
+            for row in result:
+
+                plc_dict = self.process_batch_row(BZ_TBL, row)
+                print(f"  [DEBUG] PLC Dict: {plc_dict}")
+                
+                sap_dict = self.process_json_recipe(plc_dict)
+                print(f"  [DEBUG] SAP Dict: {sap_dict}")
+                
+                if not plc_dict or not sap_dict:
+                    print("  [WARNING] PLC or SAP dict is empty. Skipping batch.")
+                    continue
+                
+                sap_dict = self.propagate_virtual_bin_details(sap_dict)
+
+                if not sap_dict:
+                    print("  [WARNING] SAP recipe not found. Sending empty Sap dict.")
+                    sap_dict = {}
+
+                self.call_api(plc_dict, sap_dict)
+
+        except Exception as e:
+            print(f"[ERROR] Error occurred while getting batch data: {str(e)}")
+            email.send_email(
+                filename=curr_file_path,
+                message="[ERROR] In Get Batch Data Method:- \n" + str(e),
+                table_name=BZ_TBL,
+            )
+
+        finally:
+            if dbase:
+                dbase.close()
     
 
-# orchestration function
-def n547_rev_posting():
+def main():
     api = DynamicJsonAPI()
-    api.get_records_to_process()
-    
+    api.get_batch_data()
+   
 
-if __name__ == "__main__":
-    n547_rev_posting()
+    if __name__ == "__main__":
+        main()
