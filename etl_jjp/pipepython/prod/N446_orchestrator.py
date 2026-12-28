@@ -92,5 +92,5 @@ def run_etl():
         main()
 
 
-    if __name__ == "__main__":
-        run_etl()
+if __name__ == "__main__":
+    run_etl()
