@@ -1,11 +1,3 @@
-'''
-1. get the batch data from the tables of all plants where the reverse posting is not done 
-2. If the reverse posting is not done, Pick the recipe Number from the batch_data and find the correspoding json
-3. create a temporary structure for hollding all the data 
-4. Map to the json formatted here
-5. send it to sap
-
-'''
 
 import requests
 from requests.auth import HTTPBasicAuth
@@ -13,14 +5,8 @@ import json
 import psycopg2
 from psycopg2 import sql, extras
 from datetime import datetime , timedelta
-import time
-import calendar
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
 from mail import ErrorNotificationService
 import os
-
 
 email = ErrorNotificationService()
 curr_file_path = os.path.abspath(__file__)

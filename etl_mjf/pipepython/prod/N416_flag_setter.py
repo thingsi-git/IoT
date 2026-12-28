@@ -10,10 +10,11 @@ from sqlalchemy import create_engine, text
 
 class BatchFlagSetter:
 
-    def __init__(self, engine):
+    def __init__(self, engine, src_table):
         self.engine = engine
+        self.src_table = src_table
         self.metadata = MetaData()
-        self.batch_table = Table("batchqty_table1", self.metadata, autoload_with=self.engine)
+        self.batch_table = Table(src_table, self.metadata, autoload_with=self.engine)
         self.recipe_table = Table("recipe_batch_info", self.metadata, autoload_with=self.engine)
 
     
@@ -126,6 +127,7 @@ class BatchFlagSetter:
                 engine.dispose()
               
     def update_flags(self):
+        print("[INFO] Starting flag update process...")
         with self.engine.begin() as conn:
             
             # Step 1: Load all batches with flag 0
@@ -160,8 +162,8 @@ class BatchFlagSetter:
                         continue
                     
                     else:
-                        print(f"  [INFO] Holding batch '{batch_no}'. Waiting for 10 newer batches.")
-                        break
+                        print(f"  [INFO] Holding batch '{batch_no}'. Status has not convert yet, Next batches are continue...")
+                        continue
 
                 # Condition 2: Material count mismatch
                 if len(batch_rows) < t_items:
@@ -192,8 +194,8 @@ class BatchFlagSetter:
                 #         continue
 
                 else:
-                    print(f"  [INFO] This batch '{batch_no}' status has not convert yet, Next batches are holding...")
-                    break
+                    print(f"  [INFO] This batch '{batch_no}' status has not convert yet, Next batches are continue...")
+                    continue
 
             # Step 5: Update the flag to 1 for eligible batches
             if to_update_flags:
