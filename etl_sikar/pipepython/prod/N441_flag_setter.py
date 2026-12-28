@@ -128,7 +128,7 @@ class BatchFlagSetter:
             with self.engine.begin() as conn:
     
                 # Step 1: Load all batches with flag 0
-                query = select(self.batch_table).where(self.batch_table.c.flag == 0).order_by(self.batch_table.c.batchno.asc())
+                query = select(self.batch_table).where(self.batch_table.c.t_flag == 0).order_by(self.batch_table.c.batchno.asc())
                 df = pd.read_sql(query, conn)
                 if df.empty:
                     print("  [INFO] No pending batches to process!! Exiting the flag setter...")
