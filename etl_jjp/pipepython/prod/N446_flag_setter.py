@@ -7,6 +7,7 @@ from urllib.parse import quote_plus
 from sqlalchemy import create_engine, text
 
 class BatchFlagSetter:
+
     def __init__(self, engine, src_table):
             self.engine = engine
             self.src_table = src_table
@@ -15,9 +16,6 @@ class BatchFlagSetter:
             self.recipe_table = Table("recipe_batch_info", self.metadata, autoload_with=self.engine)
 
     def check_already_ten_batches_done(self, conn, current_batch_no):
-        # print(f"Current Batch: {current_batch_no}")
-
-        # print(f"  [INFO] Checking Ten Batches Done or not")
 
         query = select(func.max(self.batch_table.c.batchno))
         latest_batch_no = conn.execute(query).scalar()
@@ -93,12 +91,11 @@ class BatchFlagSetter:
             total_qty = 0.0
 
             for key, value in recipe_json.items():
-
-                if key.endswith("_mat") and str(value).strip() != "":
+            
+                if key.endswith("_matname2") and str(value).strip() != "" and not key.startswith("man"):
+                    print(f"Key: {key}, Value: {value}")
                     total_items += 1
-
-                    qty_key = key.replace("_mat", "_tot")
-
+                    qty_key = key.replace("_matname2", "_tot")
                     qty = recipe_json.get(qty_key, 0)
 
                     try:
@@ -123,7 +120,7 @@ class BatchFlagSetter:
     def update_flags(self):
             print("[INFO] Starting flag update process...")
             with self.engine.begin() as conn:
-    
+            
                 # Step 1: Load all batches with flag 0
                 query = select(self.batch_table).where(self.batch_table.c.t_flag == 0).order_by(self.batch_table.c.batchno.asc())
                 df = pd.read_sql(query, conn)
@@ -149,22 +146,22 @@ class BatchFlagSetter:
                             print("  [INFO] Updating because 10 newer batches have already completed.")
                             to_update_flags.append(batch_no)
                             continue
-    
+                        
                         elif self.check_batch_time_difference(conn, batch_no):
                             print("  [WARNING] Time difference of MAX(Batchstarttime) & MAX(Updated_on) for more than 5 hours & Updating the record.")
                             to_update_flags.append(batch_no)
                             continue
-    
+                        
                         else:
                             print(f"  [INFO] Holding batch '{batch_no}'. Status has not convert yet, Next batches are continue...")
                             continue
-    
+                        
                     # Condition 2: Material count mismatch
                     if len(batch_rows) < t_items:
                         print("  [INFO] Material count is less than expected.")
                         print(f"  [INFO {datetime.now()}] Holding batch '{batch_no}'. Status has not convert yet, Next batches are continue...")
                         continue
-    
+                    
                     # Condition 3: All materials have ts
                     if len(batch_rows) == t_items and batch_rows['ts'].notnull().all():
                         print("  [INFO] Updating the record because all TS values are present.")
@@ -176,7 +173,7 @@ class BatchFlagSetter:
                             print("  [INFO] Updating the Record at current batch items & batchqty is grater than equal to recipe batchqty...")
                             to_update_flags.append(batch_no)
                             continue
-    
+                        
                     # elif self.check_already_ten_batches_done(conn, batch_no) >= 10:
                     #         print("  [INFO] Updating already ten batches has done after fail condition 1, 2, 3 & 4.")
                     #         to_update_flags.append(batch_no)

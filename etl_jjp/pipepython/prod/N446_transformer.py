@@ -1,13 +1,7 @@
 import pandas as pd
-import psycopg2
-from sqlalchemy import create_engine
-import time
-from datetime import timedelta
 import numpy as np
-from urllib.parse import quote_plus
 from mail import ErrorNotificationService
 import os
-from N446_rev_post_to_sap import main    # Replace file name Prod / Dev
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy import Table, MetaData
 
@@ -190,7 +184,7 @@ class Transformer:
         df = df[~df['bin_idx'].isna()].copy()
 
         # print(df[['batchno','ts','batchstarttime','batch_ts']])
-        
+
         pivot_lockwt = df.pivot_table(
             index=['batch_ts', 'recipe_name', 'batch_no'],
             columns='bin_idx',
@@ -252,4 +246,3 @@ class Transformer:
             )
 
         return result
-
