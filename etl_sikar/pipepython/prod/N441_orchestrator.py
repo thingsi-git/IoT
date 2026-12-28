@@ -53,7 +53,7 @@ def run_etl():
             query = f"""
                 SELECT batchstarttime, recipe, batchno, silono, matdesc, val, ts
                 FROM {src_table}
-                WHERE flag = 1
+                WHERE t_flag = 1
                 ORDER BY batchno, silono
                 """
     

@@ -33,7 +33,7 @@ class BatchFlagSetter:
             (
                 func.max(self.batch_table.c.updated_on)
                 - func.max(self.batch_table.c.batchstarttime)
-            ) > timedelta(hours=2)
+            ) > timedelta(hours=5)
         ).where(
             self.batch_table.c.batchno == current_batch_no
         )
@@ -42,7 +42,7 @@ class BatchFlagSetter:
 
         print(
             f"  [INFO] Batch No: {current_batch_no} | "
-            f"Time difference > 2 hours: {is_greater_than_two_hours}"
+            f"Time difference > 5 hours: {is_greater_than_two_hours}"
         )
         return bool(is_greater_than_two_hours)
 
@@ -84,8 +84,7 @@ class BatchFlagSetter:
 
                 if result is None:
                     print(f"  [INFO] Recipe '{recipename}' not found in {plant_name}.")
-                    continue
-                    # return 0, 0.0
+                    return 0, 0.0
 
                 recipe_json = result[0]
 
@@ -97,12 +96,11 @@ class BatchFlagSetter:
                 total_qty = 0.0
 
                 for key, value in recipe_json.items():
-
-                    if key.endswith("_mat") and str(value).strip() != "":
+                
+                    if key.endswith("_matname2") and str(value).strip() != "" and not key.startswith("man"):
+                        print(f"Key: {key}, Value: {value}")
                         total_items += 1
-
-                        qty_key = key.replace("_mat", "_tot")
-
+                        qty_key = key.replace("_matname2", "_tot")
                         qty = recipe_json.get(qty_key, 0)
 
                         try:
@@ -115,9 +113,6 @@ class BatchFlagSetter:
                 # print(f"Total Qty    : {total_qty}")
 
                 return total_items, total_qty
-            else:
-                # print(f"  [INFO] Recipe '{recipename}' not found in {plant_names}.")
-                return 0, 0.0
             
         except Exception as e:
             print(f"Error: {e}")
@@ -127,42 +122,6 @@ class BatchFlagSetter:
             if 'engine' in locals():
                 engine.dispose()
 
-    def get_latest_timestamp_from_opc(self):
-        try:
-            host = "192.168.46.40"
-            port = 5432
-            database = "ibg_sikar"
-            user = "postgres"
-            password = quote_plus("Nmnv@12021977")
-
-            engine = create_engine(
-                f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{database}"
-            )
- 
-            query = text(f"""
-                SELECT MAX(batchstarttime) FROM batchqtytable1 WHERE batchstarttime IS NOT NULL;
-            """)
-
-            # print(query)
-
-            with engine.connect() as conn:
-                result = conn.execute(
-                    query
-                ).scalar()
-            
-            if result is None:
-                print(f"  [INFO] Latest TimeStamp Not Found in OPC.")
-                return None
-            
-            return result
-            
-        except Exception as e:
-            print(f"  [ERROR] Error: {e}")
-            return None
-
-        finally:
-            if 'engine' in locals():
-                engine.dispose()
 
     def update_flags(self):
     
