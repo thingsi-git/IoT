@@ -1,6 +1,5 @@
 import pandas as pd
 import psycopg2
-
 from sqlalchemy import create_engine
 import time
 from datetime import timedelta
@@ -189,7 +188,7 @@ class Transformer:
         df = df[~df['bin_idx'].isna()].copy()
 
         # print(df[['batchno','ts','batchstarttime','batch_ts']])
-        
+
         pivot_lockwt = df.pivot_table(
             index=['batch_ts', 'recipe_name', 'batch_no'],
             columns='bin_idx',
@@ -251,4 +250,3 @@ class Transformer:
             )
 
         return result
-
