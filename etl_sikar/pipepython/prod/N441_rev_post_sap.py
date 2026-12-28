@@ -323,7 +323,7 @@ class DynamicJsonAPI:
             else:
                 year, doc_number = "", ""
     
-            tot_quantity = self.calculate_total_quantity(plc_dict)
+            total = 0
     
             json_record = {
                 "date": date_part,
@@ -341,7 +341,7 @@ class DynamicJsonAPI:
                 "sapDescHdr": sap_dict.get("sap_desc_hdr",None),
                 "prodStartDt": date_part,
                 "prodEndDt": date_part,
-                "quantity": tot_quantity,
+                "quantity": total,
                 "sapUomHdr": sap_dict.get("sap_uom_hdr","KG"),
                 "headerflag1": sap_dict.get("headerflag1",None),
                 "headerflag2": sap_dict.get("headerflag2",None),
@@ -768,11 +768,22 @@ class DynamicJsonAPI:
                     json_record["items"].append(json_item)
     
     
+            print("  [INFO] Getting batch quantity...")
+            for item in json_record.get("items", []):
+                # print("inside items")
+                if item.get("bin") != "WA01" and item.get("bin1Check1") != "MANUAL":
+                    total += item.get("itemQuantity") or 0
+    
+            print("  [INFO] Updating header quantity...")
+            json_record["quantity"] = round(total, 3)
+    
+            print("  [INFO] Preparing JSON ...")
             payload.append(json_record)
-            formatted_payload = json.dumps(payload, separators=(',', ':'))
-            final_json = {
-                "data": formatted_payload
-            }
+    
+            formatted_payload = json.dumps(payload, separators=(",", ":"))
+    
+            final_json = {"data": formatted_payload}
+    
             return json.dumps(final_json, indent=4)
 
 
