@@ -58,7 +58,7 @@ class BatchFlagSetter:
             )
 
             table_name = "from_sap_string_recipe"
-            plant_name = "N446"
+            plant_name = ["N446","N379"]
 
             query = text(f"""
                 SELECT recipe
@@ -127,41 +127,41 @@ class BatchFlagSetter:
                 if df.empty:
                     print("  [INFO] No pending batches to process!! Exiting the flag setter...")
                     return
-    
+
                 # Group by batch
                 batch_groups = df.groupby('batchno')
                 to_update_flags = []
-    
+
                 for batch_no, batch_rows in batch_groups:
                     print(f"  \n[INFO] Batch No: {batch_no}, RNmae: {batch_rows['recipe'].iloc[0]}, Total Items: {len(batch_rows)}, Total Qty: {batch_rows['val'].sum()}, Calculated Qty: {batch_rows['val'].sum() * 0.995}")
-    
+
                     t_items, t_qty = self.get_recipe_itachi_total_items_total_qty(batch_rows["recipe"].iloc[0])
                     print(f"  [INFO] Total Items in the Formula: {t_items} & Total Qty: {t_qty}")
-    
+
                     # Condition 1: Recipe not found
                     if t_items == 0:
                         print("  [INFO] Recipe not found. Checking whether 10 newer batches have completed...")
-    
+
                         if self.check_already_ten_batches_done(conn, batch_no) >= 10:
                             print("  [INFO] Updating because 10 newer batches have already completed.")
                             to_update_flags.append(batch_no)
                             continue
-                        
+
                         elif self.check_batch_time_difference(conn, batch_no):
                             print("  [WARNING] Time difference of MAX(Batchstarttime) & MAX(Updated_on) for more than 5 hours & Updating the record.")
                             to_update_flags.append(batch_no)
                             continue
-                        
+
                         else:
                             print(f"  [INFO] Holding batch '{batch_no}'. Status has not convert yet, Next batches are continue...")
                             continue
-                        
+
                     # Condition 2: Material count mismatch
                     if len(batch_rows) < t_items:
                         print("  [INFO] Material count is less than expected.")
                         print(f"  [INFO {datetime.now()}] Holding batch '{batch_no}'. Status has not convert yet, Next batches are continue...")
                         continue
-                    
+
                     # Condition 3: All materials have ts
                     if len(batch_rows) == t_items and batch_rows['ts'].notnull().all():
                         print("  [INFO] Updating the record because all TS values are present.")
@@ -173,17 +173,17 @@ class BatchFlagSetter:
                             print("  [INFO] Updating the Record at current batch items & batchqty is grater than equal to recipe batchqty...")
                             to_update_flags.append(batch_no)
                             continue
-                        
+
                     # elif self.check_already_ten_batches_done(conn, batch_no) >= 10:
                     #         print("  [INFO] Updating already ten batches has done after fail condition 1, 2, 3 & 4.")
                     #         to_update_flags.append(batch_no)
                     #         continue
-    
+
                     # elif self.check_batch_time_difference(conn, batch_no):
                     #         print("  [WARNING] Time difference of MAX(Batchstarttime) & MAX(Updated_on) for more than 5 hours & Updating the record.")
                     #         to_update_flags.append(batch_no)
                     #         continue
-    
+
                     else:
                         print(f"  [INFO] This batch '{batch_no}' status has not convert yet, Next batches are continue...")
                         continue

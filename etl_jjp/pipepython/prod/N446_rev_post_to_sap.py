@@ -1121,20 +1121,18 @@ class DynamicJsonAPI:
         return plc_dict
 
 
-    def get_batch_data(self, last_posted_batch, tbl):
-
-        print(f"\n  [INFO] Getting batch data after batch: {last_posted_batch}")
-
+    def get_batch_data(self):
+        dbase = None
+        print(f"\n[INFO] Getting Batch Data Where r_flag = 0 for the table:- {BZ_TBL}")
         try:
             dbase = Database()
             dbase.connect()
-            regex = "~[0-9]{4}([0-9]{3})"
 
-            # --- Build columns and query dynamically from schema ---
-            columns = TABLE_SCHEMA.get(tbl)
+            columns = TABLE_SCHEMA.get(BZ_TBL)
+
             if not columns:
-                print(f"  [ERROR] No schema found for table '{tbl}'.")
-                return None
+                print(f"  [ERROR] No schema found for table '{BZ_TBL}'.")
+                return
 
             select_cols = ", ".join(columns)
 
@@ -1146,9 +1144,8 @@ class DynamicJsonAPI:
             """
 
             result = dbase.execute_query(query)
-            print(
-                f"  [INFO] Retrieved {len(result) if result else 0} batch records."
-            )
+
+            print(f"  [INFO] Retrieved {len(result) if result else 0} batch records.")
 
             # exit(0)
 
@@ -1175,9 +1172,6 @@ class DynamicJsonAPI:
                     sap_dict = {}
 
                 self.call_api(plc_dict, sap_dict)
-            else:
-                print("  [WARNING] No batch data found for the given date and time...")
-                return None
 
         except Exception as e:
             print(f"[ERROR] Error occurred while getting batch data: {str(e)}")
@@ -1193,10 +1187,10 @@ class DynamicJsonAPI:
 
 
 # orchestration function
-def main():
+def n446_reverse_posting():
     api = DynamicJsonAPI()
     api.get_batch_data()
 
 
 if __name__ == "__main__":
-    main()
+    n446_reverse_posting()
