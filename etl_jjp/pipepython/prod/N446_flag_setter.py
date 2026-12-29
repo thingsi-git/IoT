@@ -188,11 +188,25 @@ class BatchFlagSetter:
                         print(f"  [INFO] This batch '{batch_no}' status has not convert yet, Next batches are continue...")
                         continue
 
-            # Step 5: Update the flag to 1 for eligible batches
-            if to_update_flags:
-                stmt = update(self.batch_table).where(self.batch_table.c.batchno.in_(to_update_flags)).values(t_flag=1)
-                conn.execute(stmt)
-                print(f"  [DEBUG] Updated t_flag=1 for batches: {to_update_flags}")
-            else:
-                print("  [INFO] No batches met the criteria for t_flag=1 update!! Exiting the flag setter...")
+            # # Step 5: Update the flag to 1 for eligible batches
+            # if to_update_flags:
+            #     stmt = update(self.batch_table).where(self.batch_table.c.batchno.in_(to_update_flags)).values(t_flag=1)
+            #     conn.execute(stmt)
+            #     print(f"  [DEBUG] Updated t_flag=1 for batches: {to_update_flags}")
+            # else:
+            #     print("  [INFO] No batches met the criteria for t_flag=1 update!! Exiting the flag setter...")
+
+                            # Step 5: Update the flag to 1 for eligible batches
+                if to_update_flags:
+                    stmt = update(self.batch_table).where(
+                        self.batch_table.c.batchno.in_(to_update_flags),
+                        self.batch_table.c.t_flag == 0
+                    ).values(t_flag=1)
+
+                    result = conn.execute(stmt)
+
+                    print(f"  [DEBUG] Updated t_flag=1 for batches: {to_update_flags}")
+                    print(f"  [INFO] Total records updated: {result.rowcount}")
+                else:
+                    print("  [INFO] No batches met the criteria for t_flag=1 update!! Exiting the flag setter...")
                    
