@@ -4,8 +4,8 @@ from datetime import datetime
 from N446_connector import Connector
 from N446_flag_setter import BatchFlagSetter
 from N446_transformer import Transformer
-from N446_rev_post_to_sap import N446_rev_post_to_sap
-from N379_rev_post_to_sap import N379_rev_post_to_sap
+from N446_rev_post_to_sap import n446_reverse_posting
+from N379_rev_post_to_sap import n379_reverse_posting
 
 # Silo-to-bin mapping for transformation
 SILONO_TO_BIN = {
