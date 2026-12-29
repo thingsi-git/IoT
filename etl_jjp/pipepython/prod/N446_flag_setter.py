@@ -58,12 +58,12 @@ class BatchFlagSetter:
             )
 
             table_name = "from_sap_string_recipe"
-            plant_name = ["N446","N379"]
+            plant_name = ["N446", "N379"]
 
             query = text(f"""
                 SELECT recipe
                 FROM {table_name}
-                WHERE plant_name = :plant_name
+                WHERE plant_name = ANY(:plant_name)
                 AND recipe_name = :recipe_name
                 LIMIT 1
             """)
