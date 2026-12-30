@@ -1,22 +1,30 @@
+import argparse
 import json
 import time
 from contextlib import closing
 from datetime import datetime, timedelta
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 import psycopg2
 
-# ==========================================================
+# +=========================================================
+# DAILY GRAIN NOTE:
+# val is exactly the dashboard calculation for each individual day,
+# not a range-additive measure. To match arbitrary multi-day dashboard
+# selections, persist forward totals plus the last boundary delta and
+# subtract only the last non-null boundary per mill over the range.
+# Existing target schema and write procedures are deliberately unchanged.
 # PIPELINE CONFIGURATION
 # ==========================================================
 
-RUN_MODE = "full"  # daily or full
+RUN_MODE = "daily"  # daily or full
 
 FULL_START = datetime(2026, 1, 1)
 
 OVERLAP_DAYS = 2
 
-CHUNK_DAYS = 5
+CHUNK_DAYS = 2  # Smaller transactions and sorts for a low-resource server
 
 IST = ZoneInfo("Asia/Kolkata")
 
@@ -81,8 +89,9 @@ WITH pm AS (
 
             WHERE f.tagindex = t.tag
               AND f.ts <= %(now)s
+              AND f.val > 0
 
-            ORDER BY f.ts DESC
+            ORDER BY f.ts DESC, f.millitm DESC, f.pid DESC
 
             LIMIT 1
 
@@ -133,234 +142,148 @@ WHERE pm.latest IS NOT NULL
 # ==========================================================
 
 DATA_SQL = """
-WITH machines (
-    prod_tag,
-    run_tag,
-    machine_name
-) AS (
-
-    VALUES
-        (17, 9, 'Pellet mill - 1'),
-        (19, 10, 'Pellet mill - 2')
+WITH machines(prod_tag, run_tag, machine_name) AS (
+    VALUES (17, 9, 'Pellet mill - 1'),
+           (19, 10, 'Pellet mill - 2')
 ),
-
--- ======================================================
--- PREVIOUS VALID PRODUCTION READING
--- ======================================================
-
-previous_readings AS (
-
-    SELECT
-        m.prod_tag AS tagindex,
-        f.ts,
-        f.millitm,
-        f.pid,
-        f.val::numeric AS val
-
-    FROM machines m
-
-    CROSS JOIN LATERAL (
-
-        SELECT
-            ts,
-            millitm,
-            pid,
-            val
-
-        FROM public.floattable
-
-        WHERE tagindex = m.prod_tag
-          AND ts < %(start)s
-          AND val > 0
-
-        ORDER BY
-            ts DESC,
-            millitm DESC,
-            pid DESC
-
-        LIMIT 1
-
-    ) f
+-- SP-equivalent optimization at DAILY target grain:
+-- Partition by local date; the last reading's LEAD is NULL.
+-- Its delta is zero, exactly equivalent to subtracting the daily
+-- closing boundary after hourly aggregation in the dashboard.
+-- Thus no previous/next-day lookups or hourly arrays are needed.
+readings AS (
+    SELECT f.ts::date AS day, f.tagindex,
+           f.val::numeric AS val,
+           LEAD(f.val::numeric) OVER (
+               PARTITION BY f.tagindex, f.ts::date
+               ORDER BY f.ts, f.millitm, f.pid
+           ) AS next_val
+    FROM public.floattable f
+    WHERE f.tagindex IN (17, 19)
+      AND f.ts >= %(start)s
+      AND f.ts < %(end)s
+      AND f.val > 0
 ),
-
--- ======================================================
--- CURRENT VALID PRODUCTION READINGS
--- ======================================================
-
-current_readings AS (
-
-    SELECT
-        tagindex,
-        ts,
-        millitm,
-        pid,
-        val::numeric AS val
-
-    FROM public.floattable
-
-    WHERE tagindex IN (17, 19)
-      AND ts >= %(start)s
-      AND ts < %(end)s
-      AND val > 0
-),
-
--- ======================================================
--- COMBINE PREVIOUS AND CURRENT READINGS
--- ======================================================
-
-raw AS (
-
-    SELECT *
-    FROM previous_readings
-
-    UNION ALL
-
-    SELECT *
-    FROM current_readings
-),
-
--- ======================================================
--- CONTINUOUS PRODUCTION DELTA
--- ======================================================
-
-base AS (
-
-    SELECT
-        tagindex,
-        ts,
-        val,
-
-        LAG(val) OVER (
-
-            PARTITION BY tagindex
-
-            ORDER BY
-                ts,
-                millitm,
-                pid
-
-        ) AS prev
-
-    FROM raw
-),
-
--- ======================================================
--- DAILY PRODUCTION
--- ======================================================
-
 production AS (
-
-    SELECT
-        ts::date AS day,
-        tagindex,
-
-        SUM(
-
-            CASE
-
-                WHEN prev IS NOT NULL
-                 AND val >= prev
-
-                THEN val - prev
-
-                ELSE 0::numeric
-
-            END
-
-        ) AS qty
-
-    FROM base
-
-    WHERE ts >= %(start)s
-      AND ts < %(end)s
-
-    GROUP BY
-        ts::date,
-        tagindex
+    SELECT day, tagindex,
+           SUM(CASE WHEN next_val >= val THEN next_val - val
+                    ELSE 0::numeric END) AS qty
+    FROM readings
+    GROUP BY day, tagindex
 ),
-
--- ======================================================
--- DAILY RUNTIME
--- ======================================================
-
 runtime AS (
-
-    SELECT
-        ts::date AS day,
-        tagindex,
-
-        COUNT(*) * 60 AS seconds
-
-    FROM public.runfloattable
-
-    WHERE tagindex IN (9, 10)
-      AND ts >= %(start)s
-      AND ts < %(end)s
-      AND val::numeric > 0
-
-    GROUP BY
-        ts::date,
-        tagindex
+    SELECT r.ts::date AS day, r.tagindex, COUNT(*) * 60 AS seconds
+    FROM public.runfloattable r
+    WHERE r.tagindex IN (9, 10)
+      AND r.ts >= %(start)s
+      AND r.ts < %(end)s
+      AND r.val::numeric > 0
+    GROUP BY r.ts::date, r.tagindex
 ),
-
--- ======================================================
--- GENERATE ALL EXPECTED DAYS
--- ======================================================
-
 days AS (
-
-    SELECT
-        d::date AS day
-
+    SELECT d::date AS day
     FROM generate_series(
-
         %(start)s::timestamp,
-
-        %(end)s::timestamp
-            - INTERVAL '1 microsecond',
-
+        %(end)s::timestamp - INTERVAL '1 microsecond',
         INTERVAL '1 day'
-
     ) d
 )
-
--- ======================================================
--- FINAL DAILY PRODUCTION AND RUNTIME
--- ======================================================
-
-SELECT
-
-    d.day::timestamp AS ts,
-
-    m.machine_name,
-
-    COALESCE(
-        p.qty,
-        0::numeric
-    ) AS val,
-
-    COALESCE(
-        r.seconds,
-        0
-    )::numeric / 3600::numeric AS run_hour
-
+SELECT d.day::timestamp AS ts, m.machine_name,
+       COALESCE(p.qty, 0::numeric) AS val,
+       COALESCE(r.seconds, 0)::numeric / 3600::numeric AS run_hour
 FROM days d
-
 CROSS JOIN machines m
-
-LEFT JOIN production p
-    ON p.day = d.day
-   AND p.tagindex = m.prod_tag
-
-LEFT JOIN runtime r
-    ON r.day = d.day
-   AND r.tagindex = m.run_tag
-
-ORDER BY
-    d.day,
-    m.machine_name
+LEFT JOIN production p ON p.day = d.day AND p.tagindex = m.prod_tag
+LEFT JOIN runtime r ON r.day = d.day AND r.tagindex = m.run_tag
+ORDER BY d.day, m.machine_name
 """
 
+# Independent Iron check: previous reading INSIDE the same date only.
+# Equivalent to summing forward deltas and removing the day's last delta.
+IRON_CHECK_SQL = """
+WITH machines(prod_tag, run_tag, machine_name) AS (
+    VALUES (17, 9, 'Pellet mill - 1'),
+           (19, 10, 'Pellet mill - 2')
+),
+readings AS (
+    SELECT ts::date AS day, tagindex, val::numeric AS val,
+           LAG(val::numeric) OVER (
+               PARTITION BY ts::date, tagindex ORDER BY ts, millitm, pid
+           ) AS prev
+    FROM public.floattable
+    WHERE tagindex IN (17, 19)
+      AND ts >= %(start)s AND ts < %(end)s AND val > 0
+),
+production AS (
+    SELECT day, tagindex,
+           SUM(CASE WHEN val >= prev THEN val - prev
+                    ELSE 0::numeric END) AS qty
+    FROM readings GROUP BY day, tagindex
+),
+runtime AS (
+    SELECT ts::date AS day, tagindex,
+           COUNT(*) FILTER (WHERE val::numeric > 0) AS reading_count
+    FROM public.runfloattable
+    WHERE tagindex IN (9, 10)
+      AND ts >= %(start)s AND ts < %(end)s
+    GROUP BY ts::date, tagindex
+),
+days AS (
+    SELECT d::date AS day FROM generate_series(
+        %(start)s::timestamp,
+        %(end)s::timestamp - INTERVAL '1 microsecond',
+        INTERVAL '1 day'
+    ) d
+)
+SELECT d.day::timestamp, m.machine_name, COALESCE(p.qty, 0::numeric),
+       (COALESCE(r.reading_count, 0) * 60)::numeric / 3600::numeric
+FROM days d CROSS JOIN machines m
+LEFT JOIN production p ON p.day = d.day AND p.tagindex = m.prod_tag
+LEFT JOIN runtime r ON r.day = d.day AND r.tagindex = m.run_tag
+ORDER BY d.day, m.machine_name
+"""
+
+# Optional live comparison with the dashboard Gold tables, read-only.
+# Gold is NEVER used to populate Kakashi. A missing/stale Gold hour is
+# treated as a validation failure rather than silently filled with zero.
+GOLD_CHECK_SQL = """
+WITH machines(pelletmill, run_tag, machine_name) AS (
+    VALUES ('pelletmill-1', 9, 'Pellet mill - 1'),
+           ('pelletmill-2', 10, 'Pellet mill - 2')
+),
+days AS (
+    SELECT d::date AS day FROM generate_series(
+        %(start)s::timestamp,
+        %(end)s::timestamp - INTERVAL '1 microsecond',
+        INTERVAL '1 day'
+    ) d
+),
+prod AS (
+    SELECT ts::date AS day, pelletmill,
+           SUM(actual_qty) -
+           COALESCE((ARRAY_AGG(closing_boundary_delta ORDER BY ts DESC)
+               FILTER (WHERE closing_boundary_delta IS NOT NULL))[1], 0) AS qty,
+           COUNT(*) AS hour_count, COUNT(DISTINCT ts) AS distinct_hours
+    FROM public.gd_rjp_pm_trend_hourly
+    WHERE ts >= %(start)s AND ts < %(end)s
+      AND pelletmill IN ('pelletmill-1', 'pelletmill-2')
+    GROUP BY ts::date, pelletmill
+),
+runtime AS (
+    SELECT ts::date AS day, tagindex, SUM(run_seconds) AS seconds,
+           COUNT(*) AS hour_count, COUNT(DISTINCT ts) AS distinct_hours
+    FROM public.gd_rjp_runhour_hourly
+    WHERE ts >= %(start)s AND ts < %(end)s AND tagindex IN (9, 10)
+    GROUP BY ts::date, tagindex
+)
+SELECT d.day::timestamp, m.machine_name, p.qty,
+       r.seconds::numeric / 3600::numeric,
+       p.hour_count, p.distinct_hours, r.hour_count, r.distinct_hours
+FROM days d CROSS JOIN machines m
+LEFT JOIN prod p ON p.day = d.day AND p.pelletmill = m.pelletmill
+LEFT JOIN runtime r ON r.day = d.day AND r.tagindex = m.run_tag
+ORDER BY d.day, m.machine_name
+"""
 
 # ==========================================================
 # DATABASE CONNECTION
@@ -373,7 +296,7 @@ def connect_db(config):
         **config,
         connect_timeout=10,
         application_name="rjp_pm_set",
-        options="-c timezone=Asia/Kolkata",
+        options="-c timezone=Asia/Kolkata -c max_parallel_workers_per_gather=0",
     )
 
 
@@ -487,16 +410,71 @@ def get_refresh_end(iron, now):
 # ==========================================================
 
 
-def get_iron_data(iron, start, end):
+def assert_equal_rows(expected, actual, label, tolerance=Decimal("0")):
+    expected_map = {
+        (ts, name): (Decimal(str(qty)), Decimal(str(hours)))
+        for ts, name, qty, hours in expected
+    }
+    if len(actual) != len(expected) or len(expected_map) != len(expected):
+        raise RuntimeError(f"{label}: record count/duplicate mismatch")
+    seen = set()
+    for ts, name, qty, hours in actual:
+        key = (ts, name)
+        if key not in expected_map or key in seen or qty is None or hours is None:
+            raise RuntimeError(f"{label}: invalid record {key}")
+        seen.add(key)
+        expected_qty, expected_hours = expected_map[key]
+        if (
+            abs(Decimal(str(qty)) - expected_qty) > tolerance
+            or abs(Decimal(str(hours)) - expected_hours) > tolerance
+        ):
+            raise RuntimeError(
+                f"{label}: {key}: expected {expected_map[key]}, " f"got {(qty, hours)}"
+            )
 
+
+def get_iron_data(iron, start, end, now, check_gold=False, check_iron=False):
+    params = {"start": start, "end": end, "now": now}
     with iron.cursor() as cur:
-
-        cur.execute(DATA_SQL, {"start": start, "end": end})
-
+        cur.execute(DATA_SQL, params)
         rows = cur.fetchall()
-
+        if check_iron:
+            cur.execute(IRON_CHECK_SQL, params)
+            independently_calculated = cur.fetchall()
+            assert_equal_rows(rows, independently_calculated, "Iron reconciliation")
+        if check_gold:
+            cur.execute(GOLD_CHECK_SQL, params)
+            gold_rows = cur.fetchall()
+            normalized = []
+            for (
+                ts,
+                name,
+                qty,
+                hours,
+                p_count,
+                p_distinct,
+                r_count,
+                r_distinct,
+            ) in gold_rows:
+                expected_hours = int(
+                    (min(end, ts + timedelta(days=1)) - ts).total_seconds() // 3600
+                )
+                if any(
+                    n != expected_hours
+                    for n in (p_count, p_distinct, r_count, r_distinct)
+                ):
+                    raise RuntimeError(
+                        f"Gold coverage incomplete: {ts}, {name}; "
+                        f"expected {expected_hours} hours"
+                    )
+                normalized.append((ts, name, qty, hours))
+            assert_equal_rows(
+                rows,
+                normalized,
+                "Overall Dashboard Gold reconciliation",
+                tolerance=Decimal("0.000000001"),
+            )
     iron.commit()
-
     return rows
 
 
@@ -591,31 +569,24 @@ def write_kakashi(target, start, end, rows):
             )
 
             # ----------------------------------------------
-            # VERIFY INSERTED RECORD COUNT
+            # VERIFY INSERTED COUNT AND VALUES IN ONE QUERY
             # ----------------------------------------------
-
             cur.execute(
                 """
-                SELECT COUNT(*)
-
+                SELECT ts, machine_name, val, run_hour
                 FROM public.rjp_pelletmill_data
-
-                WHERE ts >= %s
-                  AND ts < %s
-
+                WHERE ts >= %s AND ts < %s
                 """,
                 (start, end),
             )
-
-            inserted_count = cur.fetchone()[0]
-
-            if inserted_count != len(rows):
-
-                raise RuntimeError(
-                    f"Kakashi insertion validation failed. "
-                    f"Expected={len(rows)}, "
-                    f"Actual={inserted_count}"
-                )
+            inserted_rows = cur.fetchall()
+            inserted_count = len(inserted_rows)
+            assert_equal_rows(
+                rows,
+                inserted_rows,
+                "Kakashi write reconciliation",
+                tolerance=Decimal("0.000000001"),
+            )
 
     return inserted_count
 
@@ -626,6 +597,24 @@ def write_kakashi(target, start, end, rows):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="RJP PM daily Iron pipeline")
+    parser.add_argument(
+        "--check-gold",
+        action="store_true",
+        help="also reconcile against refreshed dashboard Gold before writing",
+    )
+    parser.add_argument(
+        "--validate-only",
+        action="store_true",
+        help="run calculations and checks without changing Kakashi data",
+    )
+    parser.add_argument(
+        "--check-iron",
+        action="store_true",
+        help="run the independent Iron calculation (extra scans)",
+    )
+    args = parser.parse_args()
+    check_iron = args.check_iron or args.validate_only
 
     if RUN_MODE not in ("daily", "full"):
 
@@ -651,7 +640,9 @@ def main():
         # IRON CONNECTION IS READ ONLY
         # --------------------------------------------------
 
-        iron.set_session(readonly=True, autocommit=False)
+        iron.set_session(
+            readonly=True, autocommit=False, isolation_level="REPEATABLE READ"
+        )
 
         # --------------------------------------------------
         # PREVENT CONCURRENT EXECUTION
@@ -711,7 +702,7 @@ def main():
             total_chunks = 0
 
             # ----------------------------------------------
-            # PROCESS FIVE-DAY CHUNKS
+            # PROCESS CONFIGURED DAY CHUNKS
             # ----------------------------------------------
 
             while start < end:
@@ -726,7 +717,9 @@ def main():
 
                 read_started = time.perf_counter()
 
-                rows = get_iron_data(iron, start, chunk_end)
+                rows = get_iron_data(
+                    iron, start, chunk_end, now, args.check_gold, check_iron
+                )
 
                 read_elapsed = time.perf_counter() - read_started
 
@@ -742,7 +735,10 @@ def main():
 
                 write_started = time.perf_counter()
 
-                inserted = write_kakashi(target, start, chunk_end, rows)
+                if args.validate_only:
+                    inserted = len(rows)
+                else:
+                    inserted = write_kakashi(target, start, chunk_end, rows)
 
                 write_elapsed = time.perf_counter() - write_started
 
@@ -770,13 +766,27 @@ def main():
 
             print("=" * 70)
 
-            print("PIPELINE COMPLETED SUCCESSFULLY")
+            print(
+                "VALIDATION COMPLETED (NO WRITES)"
+                if args.validate_only
+                else "PIPELINE COMPLETED SUCCESSFULLY"
+            )
 
             print(f"Run Mode     : {RUN_MODE.upper()}")
 
             print(f"Total Chunks : {total_chunks}")
 
             print(f"Total Rows   : {total_rows}")
+            print("Daily record validation: PASS")
+            print(
+                "Target verification: "
+                + ("NOT WRITTEN" if args.validate_only else "PASS")
+            )
+            print("Iron reconciliation: " + ("PASS" if check_iron else "NOT REQUESTED"))
+            print(
+                "Gold reconciliation: "
+                + ("PASS" if args.check_gold else "NOT REQUESTED")
+            )
 
             print(f"Total Time   : " f"{time.perf_counter() - started:.3f}s")
 
