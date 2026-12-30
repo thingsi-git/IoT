@@ -3,7 +3,7 @@ import json
 import time
 from contextlib import closing
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, getcontext
 from zoneinfo import ZoneInfo
 
 import psycopg2
@@ -32,6 +32,10 @@ FULL_START = datetime(2026, 1, 1)
 OVERLAP_DAYS = 2
 CHUNK_DAYS = 2
 IST = ZoneInfo("Asia/Kolkata")
+# Preserve precision when huge forward and closing counters nearly cancel.
+# 1000 significant digits covers even the full finite floating-point reading
+# range and its decimal scale. This is Python-only, not a database setting.
+getcontext().prec = 1000
 TOLERANCE = Decimal("0.000000001")
 SHARED_LOCK = "rjp_bgm_prd_iron_refresh"
 
@@ -218,16 +222,18 @@ def validate_rows(rows, start, end):
             (sm.get(k) or 0 for k in consumed_tags), Decimal(0)
         )
         expected_energy = expected_ef - sum((v or 0 for v in em.values()), Decimal(0))
-        if not all(
-            equivalent(x, y)
-            for x, y in (
-                (sf, expected_sf),
-                (ef, expected_ef),
-                (steam, expected_steam),
-                (energy, expected_energy),
-            )
-        ):
-            raise RuntimeError(f"Boundary reconciliation failed: {ts}")
+        checks = (
+            ("steam_forward", sf, expected_sf),
+            ("energy_forward", ef, expected_ef),
+            ("steam_exact", steam, expected_steam),
+            ("energy_exact", energy, expected_energy),
+        )
+        for label, actual, expected in checks:
+            if not equivalent(actual, expected):
+                raise RuntimeError(
+                    f"Boundary reconciliation failed: {ts} {label}; "
+                    f"actual={actual}, expected={expected}, difference={actual-expected}"
+                )
         if not isinstance(pending, dict) or not pending.keys() <= (
             sm.keys() | em.keys()
         ):
