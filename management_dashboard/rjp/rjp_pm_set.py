@@ -9,12 +9,11 @@ from zoneinfo import ZoneInfo
 import psycopg2
 
 # +=========================================================
-# DAILY GRAIN NOTE:
-# val is exactly the dashboard calculation for each individual day,
-# not a range-additive measure. To match arbitrary multi-day dashboard
-# selections, persist forward totals plus the last boundary delta and
-# subtract only the last non-null boundary per mill over the range.
-# Existing target schema and write procedures are deliberately unchanged.
+# DAILY GRAIN: val is the corrected daily production.
+# forward_production includes the final forward delta.
+# closing_boundary_delta is NULL only when no valid reading exists.
+# Period dashboards sum forward totals and subtract the last non-NULL
+# boundary separately for each PM. Target migration must be applied first.
 # PIPELINE CONFIGURATION
 # ==========================================================
 
@@ -146,51 +145,72 @@ WITH machines(prod_tag, run_tag, machine_name) AS (
     VALUES (17, 9, 'Pellet mill - 1'),
            (19, 10, 'Pellet mill - 2')
 ),
--- SP-equivalent optimization at DAILY target grain:
--- Partition by local date; the last reading's LEAD is NULL.
--- Its delta is zero, exactly equivalent to subtracting the daily
--- closing boundary after hourly aggregation in the dashboard.
--- Thus no previous/next-day lookups or hourly arrays are needed.
-readings AS (
-    SELECT f.ts::date AS day, f.tagindex,
-           f.val::numeric AS val,
-           LEAD(f.val::numeric) OVER (
-               PARTITION BY f.tagindex, f.ts::date
-               ORDER BY f.ts, f.millitm, f.pid
-           ) AS next_val
+current_readings AS (
+    SELECT f.tagindex, f.ts, f.millitm, f.pid, f.val::numeric AS val
     FROM public.floattable f
     WHERE f.tagindex IN (17, 19)
-      AND f.ts >= %(start)s
-      AND f.ts < %(end)s
+      AND f.ts >= %(start)s AND f.ts < %(end)s
       AND f.val > 0
 ),
+next_readings AS (
+    SELECT m.prod_tag AS tagindex, f.ts, f.millitm, f.pid,
+           f.val::numeric AS val
+    FROM machines m
+    CROSS JOIN LATERAL (
+        SELECT r.ts, r.millitm, r.pid, r.val
+        FROM public.floattable r
+        WHERE r.tagindex = m.prod_tag AND r.ts >= %(end)s
+          AND r.ts <= %(now)s AND r.val > 0
+        ORDER BY r.ts, r.millitm, r.pid
+        LIMIT 1
+    ) f
+),
+raw AS (
+    SELECT * FROM current_readings
+    UNION ALL
+    SELECT * FROM next_readings
+),
+sequenced AS (
+    SELECT tagindex, ts,
+           LEAD(ts) OVER w AS next_ts,
+           val, LEAD(val) OVER w AS next_val
+    FROM raw
+    WINDOW w AS (PARTITION BY tagindex ORDER BY ts, millitm, pid)
+),
+deltas AS (
+    SELECT ts::date AS day, tagindex,
+           CASE WHEN next_val >= val THEN next_val - val
+                ELSE 0::numeric END AS delta,
+           (next_ts IS NULL OR next_ts >= %(end)s
+               OR next_ts::date <> ts::date) AS is_boundary
+    FROM sequenced
+    WHERE ts >= %(start)s AND ts < %(end)s
+),
 production AS (
-    SELECT day, tagindex,
-           SUM(CASE WHEN next_val >= val THEN next_val - val
-                    ELSE 0::numeric END) AS qty
-    FROM readings
+    SELECT day, tagindex, SUM(delta) AS forward_production,
+           MAX(delta) FILTER (WHERE is_boundary) AS closing_boundary_delta
+    FROM deltas
     GROUP BY day, tagindex
 ),
 runtime AS (
     SELECT r.ts::date AS day, r.tagindex, COUNT(*) * 60 AS seconds
     FROM public.runfloattable r
     WHERE r.tagindex IN (9, 10)
-      AND r.ts >= %(start)s
-      AND r.ts < %(end)s
+      AND r.ts >= %(start)s AND r.ts < %(end)s
       AND r.val::numeric > 0
     GROUP BY r.ts::date, r.tagindex
 ),
 days AS (
     SELECT d::date AS day
-    FROM generate_series(
-        %(start)s::timestamp,
-        %(end)s::timestamp - INTERVAL '1 microsecond',
-        INTERVAL '1 day'
-    ) d
+    FROM generate_series(%(start)s::timestamp,
+        %(end)s::timestamp - INTERVAL '1 microsecond', INTERVAL '1 day') d
 )
 SELECT d.day::timestamp AS ts, m.machine_name,
-       COALESCE(p.qty, 0::numeric) AS val,
-       COALESCE(r.seconds, 0)::numeric / 3600::numeric AS run_hour
+       COALESCE(p.forward_production, 0::numeric)
+           - COALESCE(p.closing_boundary_delta, 0::numeric) AS val,
+       COALESCE(r.seconds, 0)::numeric / 3600::numeric AS run_hour,
+       COALESCE(p.forward_production, 0::numeric) AS forward_production,
+       p.closing_boundary_delta
 FROM days d
 CROSS JOIN machines m
 LEFT JOIN production p ON p.day = d.day AND p.tagindex = m.prod_tag
@@ -263,6 +283,9 @@ prod AS (
            SUM(actual_qty) -
            COALESCE((ARRAY_AGG(closing_boundary_delta ORDER BY ts DESC)
                FILTER (WHERE closing_boundary_delta IS NOT NULL))[1], 0) AS qty,
+           SUM(actual_qty) AS forward_production,
+           (ARRAY_AGG(closing_boundary_delta ORDER BY ts DESC)
+               FILTER (WHERE closing_boundary_delta IS NOT NULL))[1] AS boundary,
            COUNT(*) AS hour_count, COUNT(DISTINCT ts) AS distinct_hours
     FROM public.gd_rjp_pm_trend_hourly
     WHERE ts >= %(start)s AND ts < %(end)s
@@ -278,6 +301,7 @@ runtime AS (
 )
 SELECT d.day::timestamp, m.machine_name, p.qty,
        r.seconds::numeric / 3600::numeric,
+       p.forward_production, p.boundary,
        p.hour_count, p.distinct_hours, r.hour_count, r.distinct_hours
 FROM days d CROSS JOIN machines m
 LEFT JOIN prod p ON p.day = d.day AND p.pelletmill = m.pelletmill
@@ -318,8 +342,12 @@ def payload(rows):
             + format(qty, "f")
             + ',"run_hour":'
             + format(hours, "f")
+            + ',"forward_production":'
+            + format(forward, "f")
+            + ',"closing_boundary_delta":'
+            + ("null" if boundary is None else format(boundary, "f"))
             + "}"
-            for ts, name, qty, hours in rows
+            for ts, name, qty, hours, forward, boundary in rows
         )
         + "]"
     )
@@ -411,26 +439,27 @@ def get_refresh_end(iron, now):
 
 
 def assert_equal_rows(expected, actual, label, tolerance=Decimal("0")):
-    expected_map = {
-        (ts, name): (Decimal(str(qty)), Decimal(str(hours)))
-        for ts, name, qty, hours in expected
-    }
+    expected_map = {(row[0], row[1]): row[2:] for row in expected}
     if len(actual) != len(expected) or len(expected_map) != len(expected):
         raise RuntimeError(f"{label}: record count/duplicate mismatch")
     seen = set()
-    for ts, name, qty, hours in actual:
-        key = (ts, name)
-        if key not in expected_map or key in seen or qty is None or hours is None:
+    for row in actual:
+        key = tuple(row[:2])
+        if key not in expected_map or key in seen:
             raise RuntimeError(f"{label}: invalid record {key}")
         seen.add(key)
-        expected_qty, expected_hours = expected_map[key]
-        if (
-            abs(Decimal(str(qty)) - expected_qty) > tolerance
-            or abs(Decimal(str(hours)) - expected_hours) > tolerance
-        ):
-            raise RuntimeError(
-                f"{label}: {key}: expected {expected_map[key]}, " f"got {(qty, hours)}"
-            )
+        values = row[2:]
+        want = expected_map[key]
+        if len(want) != len(values):
+            raise RuntimeError(f"{label}: column count mismatch")
+        for x, y in zip(want, values):
+            if x is None or y is None:
+                if x is not None or y is not None:
+                    raise RuntimeError(
+                        f"{label}: NULL mismatch {key}: {want} != {values}"
+                    )
+            elif abs(Decimal(str(x)) - Decimal(str(y))) > tolerance:
+                raise RuntimeError(f"{label}: value mismatch {key}: {want} != {values}")
 
 
 def get_iron_data(iron, start, end, now, check_gold=False, check_iron=False):
@@ -441,7 +470,9 @@ def get_iron_data(iron, start, end, now, check_gold=False, check_iron=False):
         if check_iron:
             cur.execute(IRON_CHECK_SQL, params)
             independently_calculated = cur.fetchall()
-            assert_equal_rows(rows, independently_calculated, "Iron reconciliation")
+            assert_equal_rows(
+                [r[:4] for r in rows], independently_calculated, "Iron reconciliation"
+            )
         if check_gold:
             cur.execute(GOLD_CHECK_SQL, params)
             gold_rows = cur.fetchall()
@@ -451,6 +482,8 @@ def get_iron_data(iron, start, end, now, check_gold=False, check_iron=False):
                 name,
                 qty,
                 hours,
+                forward,
+                boundary,
                 p_count,
                 p_distinct,
                 r_count,
@@ -467,7 +500,7 @@ def get_iron_data(iron, start, end, now, check_gold=False, check_iron=False):
                         f"Gold coverage incomplete: {ts}, {name}; "
                         f"expected {expected_hours} hours"
                     )
-                normalized.append((ts, name, qty, hours))
+                normalized.append((ts, name, qty, hours, forward, boundary))
             assert_equal_rows(
                 rows,
                 normalized,
@@ -505,7 +538,7 @@ def validate_rows(rows, start, end):
 
     actual_keys = set()
 
-    for ts, machine, qty, hours in rows:
+    for ts, machine, qty, hours, forward, boundary in rows:
 
         key = (ts, machine)
 
@@ -519,9 +552,14 @@ def validate_rows(rows, start, end):
 
             raise RuntimeError(f"NULL calculation: {key}")
 
-        if qty < 0 or hours < 0:
-
-            raise RuntimeError(f"Negative calculation: {key}")
+        if qty < 0 or hours < 0 or forward is None or forward < 0:
+            raise RuntimeError(f"Negative or missing calculation: {key}")
+        if boundary is not None and boundary < 0:
+            raise RuntimeError(f"Negative boundary: {key}")
+        if qty != forward - (boundary if boundary is not None else Decimal("0")):
+            raise RuntimeError(f"Boundary reconciliation failed: {key}")
+        if boundary is None and forward != 0:
+            raise RuntimeError(f"Missing closing boundary: {key}")
 
     if actual_keys != expected_keys:
 
@@ -573,7 +611,8 @@ def write_kakashi(target, start, end, rows):
             # ----------------------------------------------
             cur.execute(
                 """
-                SELECT ts, machine_name, val, run_hour
+                SELECT ts, machine_name, val, run_hour,
+                       forward_production, closing_boundary_delta
                 FROM public.rjp_pelletmill_data
                 WHERE ts >= %s AND ts < %s
                 """,
