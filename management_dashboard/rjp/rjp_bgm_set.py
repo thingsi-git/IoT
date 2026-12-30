@@ -1,0 +1,413 @@
+import argparse
+import json
+import re
+import time
+from contextlib import closing
+from datetime import datetime, timedelta
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+import psycopg2
+from psycopg2.extras import register_default_jsonb
+
+# Same direct database connection settings as the supplied PM pipeline.
+# Keep this file private: connection configuration is local.
+IRON_DB = {
+    "host": "127.0.0.1",
+    "database": "ibg_rajpura",
+    "user": "postgres",
+    "password": "Nmnv@12021976",
+    "port": 5432,
+}
+
+TARGET_DB = {
+    "host": "127.0.0.1",
+    "database": "ibg_kakashi",
+    "user": "postgres",
+    "password": "Nmnv@12021976",
+    "port": 5432,
+}
+
+RUN_MODE = "daily"  # "daily" or "full"
+FULL_START = datetime(2026, 1, 1)
+OVERLAP_DAYS = 2
+CHUNK_DAYS = 2
+IST = ZoneInfo("Asia/Kolkata")
+TOLERANCE = Decimal("0.000000001")
+SHARED_LOCK = "rjp_bgm_prd_iron_refresh"
+
+
+JOB_NAME = "rjp_bgm_set"
+NKEYS = 2
+MACHINES = tuple(f"Bagging {i}" for i in range(1, 7))
+RUNTIME_MACHINES = ("Bagging 2", "Bagging 4", "Bagging 6")
+LAST_TIMESTAMP_SQL = "SELECT MAX(ts) FROM public.rjp_bgm_data"
+
+# Packing events are sparse when machines are idle; use continuous run telemetry.
+# Require all three mapped runtime tags to have at least one reading.
+WATERMARK_SQL = """
+SELECT CASE WHEN COUNT(latest)=3
+       THEN date_trunc('hour', LEAST(MIN(latest), %(now)s)) END
+FROM (
+  SELECT (
+    SELECT r.ts FROM public.runfloattable r
+    WHERE r.tagindex=t.tag AND r.ts<=%(now)s
+    ORDER BY r.ts DESC LIMIT 1
+  ) AS latest FROM (VALUES (14),(15),(16)) t(tag)
+) q
+"""
+
+# Actual production uses the Overall KPI counter rule for EVERY valid name
+# matching the KPI's regex. The six standard machines always have daily rows.
+# Distinct normalized keys are intentionally not merged (BAGGING1 != BAGGING 1).
+# Target weights are individual targetweight sums; runtime uses positive rows.
+DATA_SQL = """
+WITH machines(machine_key,run_tag) AS (
+ VALUES ('BAGGING 1',NULL::int),('BAGGING 2',14),('BAGGING 3',NULL),
+        ('BAGGING 4',15),('BAGGING 5',NULL),('BAGGING 6',16)
+),
+current_rows AS MATERIALIZED (
+ SELECT UPPER(TRIM(p.machinename)) AS machine_key,p.ts,p.pid,p.bagno,
+        p.cumulativeweight::numeric AS weight,p.targetweight::numeric AS target
+ FROM public.packing_table2 p
+ WHERE p.ts >= %(start)s AND p.ts < %(end)s
+   AND TRIM(p.machinename) ~* '^Bagging[[:space:]]*[0-9]+$'
+),
+target AS (
+ SELECT ts::date AS day,machine_key,COALESCE(SUM(target),0)/1000.0 AS target_mt
+ FROM current_rows GROUP BY 1,2
+),
+valid AS (
+ SELECT machine_key,ts,pid,bagno,weight FROM current_rows
+ WHERE weight IS NOT NULL AND weight>=0
+),
+active AS (
+ SELECT DISTINCT machine_key FROM valid
+),
+seed AS (
+ SELECT a.machine_key,p.ts,p.pid,p.bagno,p.cumulativeweight::numeric AS weight
+ FROM active a CROSS JOIN LATERAL (
+   SELECT p.ts,p.pid,p.bagno,p.cumulativeweight FROM public.packing_table2 p
+   WHERE UPPER(TRIM(p.machinename))=a.machine_key
+     AND p.ts < %(start)s AND p.cumulativeweight IS NOT NULL AND p.cumulativeweight>=0
+     AND TRIM(p.machinename) ~* '^Bagging[[:space:]]*[0-9]+$'
+   ORDER BY p.ts DESC,p.pid DESC LIMIT 1
+ ) p
+),
+stream AS (
+ SELECT * FROM seed UNION ALL SELECT * FROM valid
+),
+seq AS (
+ SELECT *,LAG(weight) OVER w AS prev_weight,LAG(bagno) OVER w AS prev_bag
+ FROM stream WINDOW w AS (PARTITION BY machine_key ORDER BY ts,pid)
+),
+production AS (
+ SELECT ts::date AS day,machine_key,
+        SUM(CASE WHEN prev_weight IS NULL THEN 0::numeric
+                 WHEN weight>=prev_weight THEN weight-prev_weight
+                 WHEN prev_weight>=9900000 AND prev_weight<=10000000
+                      AND weight<1000 AND bagno<prev_bag
+                 THEN 10000000-prev_weight+weight
+                 ELSE 0::numeric END)/1000.0 AS actual_mt
+ FROM seq WHERE ts >= %(start)s AND ts < %(end)s GROUP BY 1,2
+),
+runtime AS (
+ SELECT r.ts::date AS day,r.tagindex,COUNT(*)::numeric*60/3600 AS run_hour
+ FROM public.runfloattable r
+ WHERE r.tagindex IN (14,15,16)
+   AND r.ts >= %(start)s AND r.ts < %(end)s AND r.val::numeric>0
+ GROUP BY 1,2
+),
+days AS (
+ SELECT d::date AS day FROM generate_series(
+ %(start)s::timestamp,%(end)s::timestamp-interval '1 microsecond',interval '1 day') d
+),
+day_keys AS (
+ SELECT d.day,m.machine_key FROM days d CROSS JOIN machines m
+ UNION
+ SELECT day,machine_key FROM target
+)
+SELECT k.day::timestamp AS ts,INITCAP(k.machine_key) AS machine_name,
+       COALESCE(t.target_mt,0),COALESCE(p.actual_mt,0),COALESCE(r.run_hour,0)
+FROM day_keys k
+LEFT JOIN machines m ON m.machine_key=k.machine_key
+LEFT JOIN target t ON t.day=k.day AND t.machine_key=k.machine_key
+LEFT JOIN production p ON p.day=k.day AND p.machine_key=k.machine_key
+LEFT JOIN runtime r ON r.day=k.day AND r.tagindex=m.run_tag
+ORDER BY 1,2
+"""
+
+
+TARGET_READ_SQL = """
+SELECT ts,machine_name,target_weight,actual_weight,run_hour
+FROM public.rjp_bgm_data
+WHERE ts >= %(start)s AND ts < %(end)s ORDER BY ts,machine_name
+"""
+
+
+def check_range(args):
+    # Historical daily rows must not be overwritten by an arbitrary intraday slice.
+    for dt in (args.from_date, args.to_date):
+        if dt is not None and dt.hour:
+            raise ValueError("BGM explicit dates must be aligned to midnight IST")
+
+
+def validate_rows(rows, start, end):
+    days = ((end - timedelta(microseconds=1)).date() - start.date()).days + 1
+    want = {(start + timedelta(days=i), m) for i in range(days) for m in MACHINES}
+    actual_keys = keyed(rows, 2).keys()
+    if not want <= actual_keys:
+        raise RuntimeError("BGM standard-machine coverage missing or duplicate")
+    valid_days = {start + timedelta(days=i) for i in range(days)}
+    for ts, name in actual_keys:
+        if ts not in valid_days or not re.fullmatch(r"Bagging\s*[0-9]+", name, re.I):
+            raise RuntimeError(f"Unexpected machine or date: {ts}, {name}")
+    for ts, name, target, actual, hours in rows:
+        if any(v is None or not v.is_finite() for v in (target, actual, hours)):
+            raise RuntimeError(f"Invalid numeric value: {ts}, {name}")
+        if actual < 0 or hours < 0:
+            raise RuntimeError(f"Negative production/runtime: {ts}, {name}")
+
+
+def write_target(target, rows, params):
+    fields = ("ts", "machine_name", "target_weight", "actual_weight", "run_hour")
+    data = encode([dict(zip(fields, row)) for row in rows])
+    with target.cursor() as cur:
+        cur.execute(
+            "CALL public.delete_rjp_bgm_data(%s,%s)", (params["start"], params["end"])
+        )
+        cur.execute("CALL public.insert_rjp_bgm_data_jsonb(%s::jsonb)", (data,))
+
+
+def connect_db(config):
+    conn = psycopg2.connect(
+        **config,
+        connect_timeout=10,
+        application_name=JOB_NAME,
+        options="-c timezone=Asia/Kolkata -c max_parallel_workers_per_gather=0",
+    )
+    register_default_jsonb(conn, loads=lambda s: json.loads(s, parse_float=Decimal))
+    return conn
+
+
+def query(conn, sql, params=None):
+    with conn.cursor() as cur:
+        cur.execute(sql, params)
+        return cur.fetchall()
+
+
+def encode(value):
+    """JSON numeric values remain exact Decimal, not Python float."""
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            raise ValueError("Non-finite numeric value")
+        return format(value, "f")
+    if isinstance(value, datetime):
+        return json.dumps(value.isoformat(sep=" "))
+    if isinstance(value, dict):
+        return (
+            "{"
+            + ",".join(json.dumps(str(k)) + ":" + encode(v) for k, v in value.items())
+            + "}"
+        )
+    if isinstance(value, (tuple, list)):
+        return "[" + ",".join(encode(v) for v in value) + "]"
+    return json.dumps(value, allow_nan=False)
+
+
+def equivalent(a, b):
+    if a is None or b is None:
+        return a is b
+    if isinstance(a, dict) or isinstance(b, dict):
+        return (
+            isinstance(a, dict)
+            and isinstance(b, dict)
+            and a.keys() == b.keys()
+            and all(equivalent(a[k], b[k]) for k in a)
+        )
+    if isinstance(a, (int, float, Decimal)) and isinstance(b, (int, float, Decimal)):
+        return abs(Decimal(str(a)) - Decimal(str(b))) <= TOLERANCE
+    return a == b
+
+
+def keyed(rows, nkeys):
+    result = {}
+    for row in rows:
+        key = tuple(row[:nkeys])
+        if key in result:
+            raise RuntimeError(f"Duplicate key: {key}")
+        result[key] = tuple(row[nkeys:])
+    return result
+
+
+def assert_rows(expected, actual, label, nkeys):
+    e, a = keyed(expected, nkeys), keyed(actual, nkeys)
+    if e.keys() != a.keys():
+        raise RuntimeError(
+            f"{label}: missing={list(e.keys()-a.keys())[:5]}, "
+            f"extra={list(a.keys()-e.keys())[:5]}"
+        )
+    for k, vals in e.items():
+        if len(vals) != len(a[k]) or not all(
+            equivalent(x, y) for x, y in zip(vals, a[k])
+        ):
+            raise RuntimeError(f"{label}: {k}: expected {vals}, actual {a[k]}")
+
+
+def get_refresh_start(target, mode):
+    if mode == "full":
+        return FULL_START
+    rows = query(target, LAST_TIMESTAMP_SQL)
+    target.commit()
+    last = rows[0][0]
+    if last is None:
+        return FULL_START
+    return max(
+        FULL_START,
+        last.replace(hour=0, minute=0, second=0, microsecond=0)
+        - timedelta(days=OVERLAP_DAYS),
+    )
+
+
+def parse_date(value):
+    try:
+        result = datetime.fromisoformat(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(
+            "Use YYYY-MM-DD or YYYY-MM-DD HH:MM:SS (IST)"
+        ) from exc
+    if (
+        result.tzinfo is not None
+        or result.minute
+        or result.second
+        or result.microsecond
+    ):
+        raise argparse.ArgumentTypeError("Use an IST timestamp aligned to a full hour")
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=JOB_NAME)
+    parser.add_argument("--mode", choices=("daily", "full"), default=RUN_MODE)
+    parser.add_argument("--full", action="store_true", help="backfill from 2026-01-01")
+    parser.add_argument(
+        "--chunk-days",
+        type=int,
+        default=CHUNK_DAYS,
+        help="days per transaction (1-7; default 2)",
+    )
+    parser.add_argument("--from-date", type=parse_date)
+    parser.add_argument("--to-date", type=parse_date, help="exclusive end (IST)")
+    parser.add_argument(
+        "--validate-only", action="store_true", help="no writes to Kakashi"
+    )
+    parser.add_argument(
+        "--check-target",
+        action="store_true",
+        help="compare existing Kakashi; no writes",
+    )
+    args = parser.parse_args()
+    if not 1 <= args.chunk_days <= 7:
+        parser.error("--chunk-days must be between 1 and 7")
+    mode = "full" if args.full else args.mode
+    if mode not in ("daily", "full"):
+        raise ValueError("RUN_MODE must be daily or full")
+    readonly = args.validate_only or args.check_target
+    if args.from_date and args.from_date < FULL_START:
+        parser.error("start must not precede 2026-01-01")
+    if args.from_date and args.to_date and args.from_date >= args.to_date:
+        parser.error("start must precede end")
+    check_range(args)
+    now = datetime.now(IST).replace(tzinfo=None)
+    started = time.perf_counter()
+    with closing(connect_db(IRON_DB)) as iron, closing(connect_db(TARGET_DB)) as target:
+        iron.set_session(
+            readonly=True, autocommit=False, isolation_level="REPEATABLE READ"
+        )
+        shared_locked = query(
+            target, "SELECT pg_try_advisory_lock(hashtext(%s))", (SHARED_LOCK,)
+        )[0][0]
+        target.commit()
+        if not shared_locked:
+            raise RuntimeError(
+                "BGM or PRD Energy pipeline is running; retry after completion."
+            )
+        locked = False
+        try:
+            locked = query(
+                target, "SELECT pg_try_advisory_lock(hashtext(%s))", (JOB_NAME,)
+            )[0][0]
+            target.commit()
+            if not locked:
+                raise RuntimeError(
+                    "Another instance of this job is running; retry after completion."
+                )
+            start = args.from_date or get_refresh_start(target, mode)
+            end = query(iron, WATERMARK_SQL, {"now": now})[0][0]
+            iron.commit()
+            if end is None:
+                raise RuntimeError("Iron watermark unavailable; target unchanged")
+            if args.to_date and args.to_date > end:
+                raise RuntimeError(
+                    f"Requested end {args.to_date} exceeds completed watermark {end}"
+                )
+            end = args.to_date or end
+            print(
+                f"{JOB_NAME} | {mode.upper()} | {start} -> {end} IST | "
+                f"chunk={args.chunk_days} days | read-only={readonly}",
+                flush=True,
+            )
+            if end <= start:
+                if args.from_date or args.to_date:
+                    raise RuntimeError("No completed hours in requested range")
+                print(
+                    "No completed Iron hours available; target unchanged.", flush=True
+                )
+                return
+            total = 0
+            while start < end:
+                chunk_end = min(start + timedelta(days=args.chunk_days), end)
+                params = {"start": start, "end": chunk_end, "now": now}
+                t = time.perf_counter()
+                rows = query(iron, DATA_SQL, params)
+                validate_rows(rows, start, chunk_end)
+                iron.commit()
+                read_time = time.perf_counter() - t
+                t = time.perf_counter()
+                if args.check_target:
+                    actual = query(target, TARGET_READ_SQL, params)
+                    assert_rows(rows, actual, "Existing Kakashi reconciliation", NKEYS)
+                    target.commit()
+                elif not readonly:
+                    with target:
+                        write_target(target, rows, params)
+                        actual = query(target, TARGET_READ_SQL, params)
+                        assert_rows(rows, actual, "Kakashi write reconciliation", NKEYS)
+                total += len(rows)
+                print(
+                    f"{start} -> {chunk_end} | rows={len(rows)} | "
+                    f"BGM MT={sum(r[3] for r in rows):.6f} | "
+                    f"Iron={read_time:.3f}s | target={time.perf_counter()-t:.3f}s | PASS",
+                    flush=True,
+                )
+                start = chunk_end
+            print(
+                f"Completed | rows={total} | "
+                f"target={'PASS' if total and (args.check_target or not readonly) else 'NOT CHECKED'} | "
+                f"elapsed={time.perf_counter()-started:.3f}s",
+                flush=True,
+            )
+        except Exception:
+            iron.rollback()
+            target.rollback()
+            raise
+        finally:
+            target.rollback()
+            if locked:
+                query(target, "SELECT pg_advisory_unlock(hashtext(%s))", (JOB_NAME,))
+            query(target, "SELECT pg_advisory_unlock(hashtext(%s))", (SHARED_LOCK,))
+            target.commit()
+
+
+if __name__ == "__main__":
+    main()
