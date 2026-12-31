@@ -13,7 +13,7 @@ from psycopg2.extras import register_default_jsonb
 # Direct connections; use PGPASSWORD or PostgreSQL .pgpass.
 IRON_DB = {
     "host": "127.0.0.1",
-    "database": "ibg_jagdispur",
+    "database": "ibg_jgp",
     "user": "postgres",
     "password": "Nmnv@12021976",
     "port": 5432,
