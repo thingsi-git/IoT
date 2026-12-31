@@ -109,9 +109,9 @@ class OpcDB:
 
     def fetch_table_data(self, table, last_ts=None):
         try:
-            last_ts = '2026-12-15 00:00:00'
+            last_ts = '2026-12-30 00:00:00'
             if last_ts:
-                query = f"""SELECT * FROM {table} WHERE ts >= %s AND tagindex = 157"""
+                query = f"""SELECT * FROM {table} WHERE ts >= %s AND tagindex IN (0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37)"""
                 print(f"  [INFO] {query}--> {last_ts}")
                 self.cur.execute(query, (last_ts,))
             else:
@@ -153,7 +153,7 @@ def main():
     )
 
     # tables = ['runfloattable', 'energy_floattable', 'totalizer_floattable']
-    tables = ['energy_floattable']
+    tables = ['temp_floattable']
     print("[INFO] Available source tables:", tables)
     BATCH_SIZE = 5000
 
