@@ -175,7 +175,7 @@ def main():
         password="Nmnv@12021977"
     )
 
-    tables = ['runfloattable', 'energy_floattable', 'totalizer_floattable']
+    tables = ['runfloattable', 'energy_floattable', 'totalizer_floattable','temp_floattable']
     print("[INFO] Available source tables:", tables)
     BATCH_SIZE = 5000
 
