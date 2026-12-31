@@ -99,8 +99,12 @@ class BatchFlagSetter:
                 total_qty = 0.0
 
                 for key, value in recipe_json.items():
-                
-                    if key.endswith("_matname2") and str(value).strip() != "" and not key.startswith("man"):
+
+                    if (key.endswith("_matname2")
+                        and str(value).strip() != ""
+                        and not key.startswith("man")
+                        and "WATER" not in str(value).strip().upper()):
+
                         print(f"Key: {key}, Value: {value}")
                         total_items += 1
                         qty_key = key.replace("_matname2", "_tot")
