@@ -1,11 +1,3 @@
-'''
-1. get the batch data from the tables of all plants where the reverse posting is not done 
-2. If the reverse posting is not done, Pick the recipe Number from the batch_data and find the correspoding json
-3. create a temporary structure for hollding all the data 
-4. Map to the json formatted here
-5. send it to sap
-
-'''
 
 import requests
 from requests.auth import HTTPBasicAuth
@@ -995,125 +987,124 @@ class DynamicJsonAPI:
             return data
     
     def process_json_recipe(self, plc_dict):
-            print("\n  [INFO]: Processing recipe data...")
-            
-            try:
-                # Extract the recipe_name from the input dictionary
-                recipe_name = plc_dict.get("recipe_name")
-                if not recipe_name:
-                    print("  [WARNING] No recipe name found in the input dictionary...")
-                    return None
-               
-                itachidb = ItachiDB()
-                itachidb.connect()
-                
-                recipe_name = recipe_name + "%"
-                
-                # Construct the query dynamically
-                query = f"SELECT recipe FROM from_sap_string_recipe WHERE recipe_name LIKE '{recipe_name}';"
-                print(f"  [INFO] Executing query: {query}")
-                result = itachidb.execute_query(query)
-                
-                if result:
-                    json_string = result[0][0]
-                    print(f"  [INFO]: Retrieved JSON string for recipe {recipe_name}")
-                    
-                    # Convert JSON string to dictionary
-                    try:
-                        sap_dict = json.loads(json_string)
-                        print(f"  [INFO]: Converted JSON string to dictionary for recipe {recipe_name}")
-                        return sap_dict
-                    
-                    except json.JSONDecodeError as e:
-                        print(f"  [ERROR]: Error decoding JSON for recipe '{recipe_name}': {str(e)}")
-                        email.send_email(filename=curr_file_path, message='[ERROR] IN Process Json Recipe Method:- \n' + str(e), table_name="sira_from_sap_string_recipe")
-                        return None
-                else:
-                    print(f"  [WARNING]: No JSON recipe found for recipe name: {recipe_name}, returning empty dict")
-                    return None
-                    
-            except Exception as e:
-                print(f"  [ERROR]: Error while processing JSON recipe for recipe name '{recipe_name}': {str(e)}")
-                email.send_email(filename=curr_file_path, message='[ERROR] IN Process Json Recipe Method:- \n' + str(e), table_name="sira_from_sap_string_recipe")
+        print("\n  [INFO]: Processing recipe data...")
+        
+        itachidb = None
+
+        try:
+            recipe_name = plc_dict.get("recipe_name")
+
+            if not recipe_name:
+                print("  [WARNING] No recipe name found in the input dictionary...")
                 return None
+           
+            itachidb = ItachiDB()
+            itachidb.connect()
             
-            finally:
-                itachidb.close()
+            recipe_name = recipe_name + "%"
+            
+            # Construct the query dynamically
+            query = f"SELECT recipe FROM from_sap_string_recipe WHERE recipe_name LIKE '{recipe_name}';"
+            print(f"  [INFO] Executing query: {query}")
+            result = itachidb.execute_query(query)
+            
+            if result:
+                json_string = result[0][0]
+                print(f"  [INFO]: Retrieved JSON string for recipe {recipe_name}")
+                
+                # Convert JSON string to dictionary
+                try:
+                    sap_dict = json.loads(json_string)
+                    print(f"  [INFO]: Converted JSON string to dictionary for recipe {recipe_name}")
+                    return sap_dict
+                
+                except json.JSONDecodeError as e:
+                    print(f"  [ERROR]: Error decoding JSON for recipe '{recipe_name}': {str(e)}")
+                    email.send_email(filename=curr_file_path, message='[ERROR] IN Process Json Recipe Method:- \n' + str(e), table_name="sira_from_sap_string_recipe")
+                    return None
+            else:
+                print(f"  [WARNING]: No JSON recipe found for recipe name: {recipe_name}, returning empty dict")
+                return None
+                
+        except Exception as e:
+            print(f"  [ERROR]: Error while processing JSON recipe for recipe name '{recipe_name}': {str(e)}")
+            email.send_email(filename=curr_file_path, message='[ERROR] IN Process Json Recipe Method:- \n' + str(e), table_name="sira_from_sap_string_recipe")
+            return None
+        
+        finally:
+            itachidb.close()
 
     def process_batch_row(self, tbl, row):
             print("\n  [INFO] Processing batch data...") 
+
             columns = TABLE_SCHEMA.get(tbl)
-            
-            # Creating a dictionary by mapping column names to their corresponding values
             plc_dict = {columns[i]: row[i] for i in range(len(columns))}
-            # print(" [DEBUG] Processed Row Data:")
-            # for key, value in plc_dict.items():
-            #     print(f"   {key}: {value}")
             
             return plc_dict
     
-    def get_batch_data(self, last_posted_batch, tbl):
-        
+    def get_batch_data(self):
+        dbase = None
+        print(f"\n[INFO] Getting Batch Data Where r_flag = 0 for the table:- {BZ_TBL}")
         try:
-            print(f"\n  [INFO] Getting batch data after the batch: {last_posted_batch}")
-            
             dbase = Database()
             dbase.connect()
-                        
-            # --- Build columns and query dynamically from schema ---
-            columns = TABLE_SCHEMA.get(tbl)
+
+            columns = TABLE_SCHEMA.get(BZ_TBL)
+
             if not columns:
-                print(f"  [ERROR] No schema found for table '{tbl}'.")
+                print(f"  [ERROR] No schema found for table '{BZ_TBL}'.")
                 return
-            
-            select_cols = ', '.join(columns)
-            
+
+            select_cols = ", ".join(columns)
+
             query = f"""
                 SELECT {select_cols}
-                FROM {tbl}
-                WHERE batch_no > '{last_posted_batch}'
+                FROM {BZ_TBL}
+                WHERE r_flag = 0
                 ORDER BY batch_no;
             """
-            
-            # query = f"""
-            #     SELECT {select_cols}
-            #     FROM {tbl}
-            #     WHERE batch_no = 207424
-            # """
-            
+
             result = dbase.execute_query(query)
+
             print(f"  [INFO] Retrieved {len(result) if result else 0} batch records.")
 
             # exit(0)
-            
-            if result:
-                for row in result:    
-                    plc_dict = self.process_batch_row(tbl, row)
-                    # print(f"  [INFO] PLC DICT:- {plc_dict}")
 
-                    sap_dict = self.process_json_recipe(plc_dict)
-                    # print(f"  [INFO] SAP Dict: {sap_dict}")
-                    
-                    # exit(0)
-                    
-                    if not plc_dict or not sap_dict:
-                        print("  [WARNING] Either plc_dict or sap_dict is empty. Skipping reverse posting...")
-                    
-                    if not sap_dict:
-                        sap_dict = {}
-                    
-                    sap_dict = self.propagate_virtual_bin_details(sap_dict)
-                    
-                    self.call_api(plc_dict, sap_dict)
-            else:
-                print("  [WARNING] No batch data found for the given date and time...")
+            if not result:
+                print("  [WARNING] No batch data found for the given date and time.")
+                return
+
+            for row in result:
+
+                plc_dict = self.process_batch_row(BZ_TBL, row)
+                print(f"  [DEBUG] PLC Dict: {plc_dict}")
+                
+                sap_dict = self.process_json_recipe(plc_dict)
+                print(f"  [DEBUG] SAP Dict: {sap_dict}")
+                
+                if not plc_dict or not sap_dict:
+                    print("  [WARNING] PLC or SAP dict is empty. Skipping batch.")
+                    continue
+                
+                sap_dict = self.propagate_virtual_bin_details(sap_dict)
+
+                if not sap_dict:
+                    print("  [WARNING] SAP recipe not found. Sending empty Sap dict.")
+                    sap_dict = {}
+
+                self.call_api(plc_dict, sap_dict)
 
         except Exception as e:
-            print(f"  [ERROR] Error occurred while getting batch data: {str(e)}")
-            email.send_email(filename=curr_file_path, message='[ERROR] IN Get Batch Data Method:- \n' + str(e), table_name=tbl)
-        
+            print(f"[ERROR] Error occurred while getting batch data: {str(e)}")
+            email.send_email(
+                filename=curr_file_path,
+                message="[ERROR] In Get Batch Data Method:- \n" + str(e),
+                table_name=BZ_TBL,
+            )
+
         finally:
-            dbase.close()
+            if dbase:
+                dbase.close()
 
 # orchestration function
 def main():

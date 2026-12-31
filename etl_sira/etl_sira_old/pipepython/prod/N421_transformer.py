@@ -16,13 +16,6 @@ email = ErrorNotificationService()
 curr_file_path = os.path.abspath(__file__)
 
 
-SILONO_TO_BIN = {
-    'SS01': 1, 'SS02': 2, 'SS04': 3, 'SS03': 4, 'SS05': 5, 'SS06': 6, 'B01_1': 7,'B01_2': 8, 'B01_3': 9, 'B01_4': 10, 
-    'B01_5': 11, 'B01_6': 12, 'B01_7': 13, 'B01_8': 14, 'B01_9': 15, 'WT_1': 16, 'OT_3': 17, 'OT_4': 18, 'M03': 19,
-    'M04': 20, 'M05': 21, 'M06': 22
-}
-
-
 class Transformer:
     def __init__(self, engine):
         self.engine = engine

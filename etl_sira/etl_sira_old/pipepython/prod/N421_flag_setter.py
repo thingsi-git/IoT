@@ -85,8 +85,7 @@ class BatchFlagSetter:
 
                 if result is None:
                     print(f"  [INFO] Recipe '{recipename}' not found in {plant_name}")
-                    continue
-                    # return 0, 0.0
+                    return 0, 0.0
 
                 recipe_json = result[0]
 
@@ -99,17 +98,17 @@ class BatchFlagSetter:
 
                 for key, value in recipe_json.items():
 
-                    if key.endswith("_mat") and str(value).strip() != "":
-                        total_items += 1
-
-                        qty_key = key.replace("_mat", "_tot")
-
-                        qty = recipe_json.get(qty_key, 0)
-
-                        try:
-                            total_qty += float(qty)
-                        except (TypeError, ValueError):
-                            pass
+                    if key.endswith("_matname2") and str(value).strip() != "" and not key.startswith("man"):
+                           
+                            print(f"Key: {key}, Value: {value}")
+                            total_items += 1
+                            qty_key = key.replace("_matname2", "_tot")
+                            qty = recipe_json.get(qty_key, 0)
+    
+                            try:
+                                total_qty += float(qty)
+                            except (TypeError, ValueError):
+                                pass
 
                 # print(f"Recipe       : {recipename}")
                 # print(f"Total Items  : {total_items}")
