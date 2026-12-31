@@ -14,6 +14,7 @@ SILONO_TO_BIN = {
     'M04': 20, 'M05': 21, 'M06': 22
 }
 
+
 def run_etl():
     print(f"\n#################################### N421 SIRAOLD Plant Transformation & Reverse Posting ##################################")
     print(f"\n[INFO {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Initiating transformation & reverse posting")
